@@ -13,7 +13,7 @@ Está pensada especialmente para motores Ford (**1.0 EcoBoost**, **1.0 EcoBoost 
 
 ## 📸 Capturas de pantalla
 
-### Telemetría sincronizada y comparativa dual (A vs. B)
+### Telemetría sincronizada 
 ![Vista de telemetría sincronizada en HIMF](assets/captura_telemetria.png)
 
 ### Comparador de aceleraciones (Pulls alineados en t = 0 s)
