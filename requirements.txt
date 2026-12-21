@@ -1,0 +1,12 @@
+streamlit
+pywebview
+pandas
+numpy
+scipy
+plotly
+matplotlib
+fpdf2
+pyinstaller
+pythonnet
+clr-loader
+pillow
