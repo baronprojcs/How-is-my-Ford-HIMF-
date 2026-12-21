@@ -1,0 +1,27 @@
+# Datos personales, base de datos SQLite y logs de usuario
+data/
+informes_pdf/
+*.db
+*.sqlite
+*.sqlite3
+*.csv
+*.log
+
+# Entorno virtual y archivos compilados (el .zip va en Releases, no en el código)
+.venv/
+venv/
+env/
+build/
+dist/
+*.spec
+*.exe
+
+# Caché de Python y editores
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
