@@ -1,0 +1,5 @@
+{
+  "extends": "ford_focus_mk4_mhev.json",
+  "profile_id": "ford_fiesta_mk8",
+  "vehicle_name": "Ford Fiesta MK8 (1.0 EcoBoost / MHEV / ST)"
+}

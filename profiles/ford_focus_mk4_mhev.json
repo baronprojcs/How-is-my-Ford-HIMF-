@@ -1,0 +1,97 @@
+{
+  "extends": "estandar_gasolina.json",
+  "profile_id": "ford_focus_mk4_mhev",
+  "vehicle_name": "Ford Focus MK4 1.0 EcoBoost MHEV 48V",
+  "engine_type": "gasoline_mhev_48v",
+  "resampling": {
+    "target_hz": 5.0,
+    "max_interpolation_gap_s": 10.0,
+    "method": "pchip"
+  },
+  "capabilities": {
+    "mhev_48v": true,
+    "turbo": true
+  },
+  "thresholds": {
+    "hbat_temp_warning_c": 45.0,
+    "hbat_temp_critical_c": 51.0,
+    "hbat_cell_delta_warning_v": 0.06,
+    "fuel_trim_warning_pct": 8.0,
+    "knock_retard_warning_deg": 5.5,
+    "oil_temp_warning_c": 122.0,
+    "coolant_temp_warning_c": 108.0,
+    "battery_12v_min_v": 11.8
+  },
+  "canonical_channels": {
+    "cht_c": {
+      "category": "thermal",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "Temperatura de la culata",
+        "Cylinder head temperature"
+      ]
+    },
+    "hbat_voltage_v": {
+      "category": "mhev_48v",
+      "unit": "V",
+      "target_unit": "V",
+      "aliases": [
+        "[HBAT] Hybrid Battery Pack Voltage",
+        "Hybrid Battery Pack Voltage",
+        "[HBAT] Voltaje de la batería híbrida"
+      ]
+    },
+    "hbat_current_a": {
+      "category": "mhev_48v",
+      "unit": "A",
+      "target_unit": "A",
+      "aliases": [
+        "[HBAT] Hybrid Battery Current",
+        "Hybrid Battery Current",
+        "[HBAT] Hybrid Battery Pack Current",
+        "[HBAT] Corriente de la batería híbrida"
+      ]
+    },
+    "hbat_temp_c": {
+      "category": "mhev_48v",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "[HBAT] Hybrid Battery Temperature",
+        "Hybrid Battery Temperature",
+        "[HBAT] Hybrid Battery Pack Temperature",
+        "[HBAT] Temperatura de la batería híbrida"
+      ]
+    },
+    "hbat_cell_delta_v": {
+      "category": "mhev_48v",
+      "unit": "V",
+      "target_unit": "V",
+      "aliases": [
+        "[HBAT] Hybrid Battery - Variation Between Module Voltage",
+        "Hybrid Battery - Variation Between Module Voltage",
+        "[HBAT] Desbalanceo de celdas de batería híbrida"
+      ]
+    },
+    "hbat_age_months": {
+      "category": "mhev_48v",
+      "unit": "months",
+      "target_unit": "months",
+      "aliases": [
+        "[HBAT] Battery Age (months)",
+        "Battery Age (months)"
+      ]
+    },
+    "electric_motor_torque_nm": {
+      "category": "mhev_48v",
+      "unit": "Nm",
+      "target_unit": "Nm",
+      "aliases": [
+        "Torque Motor Eléctric",
+        "Torque Motor Eléctrico",
+        "Electric Motor Torque"
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "extends": "ford_focus_mk4_mhev.json",
+  "profile_id": "ford_puma_mhev",
+  "vehicle_name": "Ford Puma (1.0 EcoBoost MHEV 48V / ST)"
+}

@@ -1,0 +1,31 @@
+{
+  "extends": "ford_focus_mk4_mhev.json",
+  "profile_id": "ford_kuga_mk3",
+  "vehicle_name": "Ford Kuga MK3 (1.5 EcoBoost / 2.5 FHEV / 2.0 EcoBlue)",
+  "engine_type": "ford_kuga_multi",
+  "capabilities": {
+    "turbo": true,
+    "mhev_48v": true,
+    "dpf": true
+  },
+  "canonical_channels": {
+    "dpf_temp_c": {
+      "category": "dpf",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "Temperatura del filtro de partículas (DPF)",
+        "DPF temperature"
+      ]
+    },
+    "dpf_soot_pct": {
+      "category": "dpf",
+      "unit": "%",
+      "target_unit": "%",
+      "aliases": [
+        "Carga de hollín del DPF",
+        "DPF soot load"
+      ]
+    }
+  }
+}

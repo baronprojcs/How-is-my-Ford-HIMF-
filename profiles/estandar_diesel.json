@@ -1,0 +1,65 @@
+{
+  "extends": "estandar_gasolina.json",
+  "profile_id": "estandar_diesel",
+  "vehicle_name": "Estándar Diésel (OBD-II / DPF / Common-Rail)",
+  "engine_type": "diesel",
+  "capabilities": {
+    "turbo": true,
+    "dpf": true,
+    "mhev_48v": false
+  },
+  "canonical_channels": {
+    "egt_b1s1_c": {
+      "category": "thermal",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "Temperatura de gases de escape (banco 1, sensor 1)",
+        "Temperatura de gases de escape (banco 1, sensor 2)",
+        "Temperatura del catalizador (banco 1, sensor 1)",
+        "Exhaust gas temperature Bank 1 Sensor 1",
+        "Catalyst temperature Bank 1 Sensor 1"
+      ]
+    },
+    "dpf_temp_c": {
+      "category": "dpf",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "Temperatura del filtro de partículas (DPF)",
+        "DPF temperature",
+        "Particulate filter temperature"
+      ]
+    },
+    "dpf_soot_pct": {
+      "category": "dpf",
+      "unit": "%",
+      "target_unit": "%",
+      "aliases": [
+        "Carga de hollín del DPF",
+        "Acumulación de hollín DPF",
+        "DPF soot load",
+        "Particulate filter soot load"
+      ]
+    },
+    "dpf_diff_press_kpa": {
+      "category": "dpf",
+      "unit": "kPa",
+      "target_unit": "kPa",
+      "aliases": [
+        "Presión diferencial del DPF",
+        "DPF differential pressure"
+      ]
+    },
+    "egr_pct": {
+      "category": "air",
+      "unit": "%",
+      "target_unit": "%",
+      "aliases": [
+        "EGR comandada",
+        "Posición válvula EGR",
+        "Commanded EGR"
+      ]
+    }
+  }
+}

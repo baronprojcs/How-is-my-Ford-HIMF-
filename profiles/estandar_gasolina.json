@@ -1,0 +1,224 @@
+{
+  "profile_id": "estandar_gasolina",
+  "vehicle_name": "Estándar Gasolina (OBD-II Genérico)",
+  "engine_type": "gasoline",
+  "resampling": {
+    "target_hz": 5.0,
+    "max_interpolation_gap_s": 10.0,
+    "method": "pchip"
+  },
+  "capabilities": {
+    "turbo": true,
+    "mhev_48v": false
+  },
+  "thresholds": {
+    "fuel_trim_warning_pct": 8.0,
+    "knock_retard_warning_deg": 5.5,
+    "oil_temp_warning_c": 122.0,
+    "coolant_temp_warning_c": 108.0,
+    "battery_12v_min_v": 11.8
+  },
+  "phantom_filters": {
+    "exact_pids": [],
+    "regex_patterns": [],
+    "drop_constant_channels": true
+  },
+  "canonical_channels": {
+    "rpm": {
+      "category": "engine",
+      "unit": "rpm",
+      "target_unit": "rpm",
+      "aliases": [
+        "Revoluciones del motor",
+        "Revoluciones del motor x1000",
+        "Engine RPM",
+        "RPM"
+      ]
+    },
+    "speed_kmh": {
+      "category": "vehicle",
+      "unit": "km/h",
+      "target_unit": "km/h",
+      "aliases": [
+        "Velocidad del vehículo",
+        "Velocidad",
+        "Velocidad (GPS)",
+        "Vehicle speed",
+        "Speed"
+      ]
+    },
+    "throttle_pct": {
+      "category": "engine",
+      "unit": "%",
+      "target_unit": "%",
+      "aliases": [
+        "Posición del pedal del acelerador D",
+        "Posición del acelerador",
+        "Accelerator pedal position D",
+        "Throttle position"
+      ]
+    },
+    "engine_load_pct": {
+      "category": "engine",
+      "unit": "%",
+      "target_unit": "%",
+      "aliases": [
+        "Valor calculado de la carga del motor",
+        "Carga calculada del motor",
+        "Calculated engine load"
+      ]
+    },
+    "coolant_temp_c": {
+      "category": "thermal",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "Temperatura del refrigerante del motor",
+        "Temp. refr.",
+        "Engine coolant temperature"
+      ]
+    },
+    "oil_temp_c": {
+      "category": "thermal",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "Temperatura del aceite del motor",
+        "Engine oil temperature"
+      ]
+    },
+    "iat_c": {
+      "category": "thermal",
+      "unit": "°C",
+      "target_unit": "°C",
+      "aliases": [
+        "Temperatura del aire del colector de admisión",
+        "Temperatura del aire de admisión",
+        "Temp.de aire de adm.",
+        "Intake air temperature"
+      ]
+    },
+    "map_kpa": {
+      "category": "turbo",
+      "unit": "kPa",
+      "target_unit": "kPa",
+      "aliases": [
+        "Presión absoluta en el colector de admisión",
+        "Intake manifold absolute pressure"
+      ]
+    },
+    "boost_bar": {
+      "category": "turbo",
+      "unit": "bar",
+      "target_unit": "bar",
+      "aliases": [
+        "Presión Turbo",
+        "Sobrealimentación calculada",
+        "Turbo boost & vacuum gauge"
+      ]
+    },
+    "baro_kpa": {
+      "category": "environment",
+      "unit": "kPa",
+      "target_unit": "kPa",
+      "aliases": [
+        "Presión barométrica absoluta",
+        "Barometric pressure"
+      ]
+    },
+    "maf_gs": {
+      "category": "air",
+      "unit": "g/s",
+      "target_unit": "g/s",
+      "aliases": [
+        "Flujo de aire (MAF)",
+        "Mass air flow rate"
+      ]
+    },
+    "ltft_b1_pct": {
+      "category": "fuel",
+      "unit": "%",
+      "target_unit": "%",
+      "aliases": [
+        "Corrección de combustible a largo plazo (%) — banco 1",
+        "Long term fuel trim - Bank 1",
+        "LTFT B1"
+      ]
+    },
+    "stft_b1_pct": {
+      "category": "fuel",
+      "unit": "%",
+      "target_unit": "%",
+      "aliases": [
+        "Corrección de combustible a corto plazo (%) — banco 1",
+        "Short term fuel trim - Bank 1",
+        "STFT B1"
+      ]
+    },
+    "fuel_rate_lh": {
+      "category": "fuel",
+      "unit": "l/h",
+      "target_unit": "l/h",
+      "aliases": [
+        "Consumo instantáneo de combustible (l/h)",
+        "Consumo del combustible del motor"
+      ]
+    },
+    "engine_power_kw": {
+      "category": "engine",
+      "unit": "kW",
+      "target_unit": "kW",
+      "aliases": [
+        "Potencia instantánea del motor (basada en el consumo de combustible)"
+      ]
+    },
+    "rail_pressure_bar": {
+      "category": "fuel",
+      "unit": "kPa",
+      "target_unit": "bar",
+      "scale": 0.01,
+      "aliases": [
+        "Presión de la rampa de inyección",
+        "Presión del riel de combustible",
+        "Fuel rail pressure"
+      ]
+    },
+    "timing_advance_deg": {
+      "category": "ignition",
+      "unit": "°",
+      "target_unit": "deg",
+      "aliases": [
+        "Avance de encendido",
+        "Timing advance"
+      ]
+    },
+    "knock_retard_deg": {
+      "category": "ignition",
+      "unit": "°",
+      "target_unit": "deg",
+      "aliases": [
+        "Retraso por picado",
+        "Knock retard"
+      ]
+    },
+    "ecu_voltage_v": {
+      "category": "electrical_12v",
+      "unit": "V",
+      "target_unit": "V",
+      "aliases": [
+        "Voltaje (ELM327)",
+        "Voltaje del módulo de control",
+        "Control module voltage"
+      ]
+    },
+    "battery_12v_v": {
+      "category": "electrical_12v",
+      "unit": "V",
+      "target_unit": "V",
+      "aliases": [
+        "Voltaje 12V",
+        "Battery voltage"
+      ]
+    }
+  }
+}
