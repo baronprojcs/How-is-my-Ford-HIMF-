@@ -2,7 +2,9 @@
 name: Reportar un fallo (Bug)
 about: Envía un error de HIMF con tu modelo de Ford, motor, captura y server.log.
 title: "[BUG] "
-labels: ["bug"]
+labels: bug
+assignees: ''
+
 ---
 
 ### Comprobaciones previas
