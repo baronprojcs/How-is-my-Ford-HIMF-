@@ -1,0 +1,50 @@
+name: "💡 Sugerencia o nuevo motor / Feature request"
+description: "Propón soporte para otro motor Ford, nuevos PIDs, mejoras en gráficas/PDF o traducciones."
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¿Tienes una idea para mejorar **HIMF** o quieres soporte para tu motorización Ford? Cuéntamelo en **español o inglés**.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: "Tipo de propuesta / Request type"
+      options:
+        - "Soporte para otro motor o modelo Ford / New Ford engine profile"
+        - "Nuevos sensores o PIDs de Car Scanner / New PIDs or sensors"
+        - "Reglas de diagnóstico o alertas históricas / Diagnostics or drift alerts"
+        - "Interfaz, gráficas o informe PDF / UI, charts or PDF report"
+        - "Traducción o nuevo idioma / Translation or new language"
+        - "Otro / Other"
+    validations:
+      required: true
+
+  - type: input
+    id: vehicle
+    attributes:
+      label: "Modelo y motor (si aplica) / Ford model & engine"
+      placeholder: "Ej.: Kuga 2.0 EcoBlue, Fiesta ST 1.5 EcoBoost, Mustang..."
+    validations:
+      required: false
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: "Describe tu idea / Describe your suggestion"
+      description: "Explica qué te gustaría añadir o mejorar y en qué caso te resultaría útil."
+      placeholder: "Ej.: Añadir tabla de referencia y detección de..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: pid_info
+    attributes:
+      label: "Nombres exactos de columnas/PIDs (opcional) / Exact CSV column or PID names"
+      description: "Si pides soporte para un motor o sensor nuevo, ayuda muchísimo pegar la primera línea (cabecera) de tu CSV de Car Scanner."
+      placeholder: "SECONDS;Engine RPM;Turbo boost pressure;..."
+      render: text
+    validations:
+      required: false
