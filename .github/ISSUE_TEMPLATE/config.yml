@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: "📖 Guía rápida y README / Quick Guide"
+    url: "https://github.com/baronprojcs/How-is-my-Ford-HIMF-#readme"
+    about: "Cómo exportar tu CSV desde Car Scanner, tablas de referencia y guía de uso."
