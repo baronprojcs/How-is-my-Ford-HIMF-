@@ -1,0 +1,10 @@
+# Botón "Sponsor" en la barra derecha del repositorio de GitHub
+# Solo pon el nombre de usuario en ko_fi (NO la URL completa)
+ko_fi: baronprojcs
+
+# PayPal.Me u otro enlace directo (aquí SÍ va la URL completa con https://)
+custom: ["https://paypal.me/BaronProjcs"]
+github: [baronprojcs]
+
+# Si en el futuro añades otras opciones, descomenta y rellena:
+# buy_me_a_coffee: tu_usuario
