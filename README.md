@@ -1,19 +1,24 @@
 # 🏎️ HIMF — How Is My Ford
 
-[![Versión](https://img.shields.io/badge/versión-v1.0.0-blue)](https://github.com/TU_USUARIO/HIMF/releases/latest)
+<p align="center">
+  <strong>Analizador local de telemetría OBD-II (Car Scanner CSV) para Ford EcoBoost, MHEV 48V y Diésel</strong><br>
+  <strong>Local OBD-II Telemetry Analyzer (Car Scanner CSV) for Ford EcoBoost, 48V MHEV & Diesel</strong>
+</p>
+
+<p align="center">
+  <a href="#-español">🇪🇸 Español</a> · <a href="#-english">🇬🇧 English</a>
+</p>
+
+---
+
+[![Versión](https://img.shields.io/badge/versión-v1.1.0-blue)](https://github.com/baronprojcs/HIMF/releases/latest)
 [![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6?logo=windows&logoColor=white)](https://github.com/baronprojcs/HIMF/releases/latest)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Licencia](https://img.shields.io/badge/licencia-GPLv3-green.svg)](LICENSE)
 
-**HIMF (How Is My Ford)** es una aplicación de escritorio gratuita y portable para Windows que convierte los registros `.csv` exportados desde **Car Scanner ELM OBD2** en gráficas sincronizadas, comparativas de aceleraciones, diagnóstico automático por subsistemas e informes PDF personalizables.
-
-Está pensada especialmente para motores Ford (**1.0 EcoBoost**, **1.0 EcoBoost MHEV 48V** y **Diésel EcoBlue / TDCi**) y funciona **100 % en local**: tus logs y tu base de datos nunca salen de tu ordenador.
-
----
-
 ## 📸 Capturas de pantalla
 
-### Telemetría sincronizada 
+### Telemetría sincronizada y comparativa dual (A vs. B)
 ![Vista de telemetría sincronizada en HIMF](assets/captura_telemetria.png)
 
 ### Comparador de aceleraciones (Pulls alineados en t = 0 s)
@@ -23,162 +28,120 @@ Está pensada especialmente para motores Ford (**1.0 EcoBoost**, **1.0 EcoBoost 
 ![Diagnóstico automático y auditoría en HIMF](assets/captura_diagnostico.png)
 
 ---
+<a id="-español"></a>
+## 🇪🇸 Español
 
-## ✨ Funciones principales
+**HIMF (How Is My Ford)** es una aplicación de escritorio gratuita y de código abierto diseñada para analizar logs exportados en CSV desde **Car Scanner**. Procesa todos los datos **100 % en local** en tu ordenador (sin cuentas, sin nube ni servidores externos) y está pensada especialmente para propietarios y aficionados de Ford (Focus, Puma, Fiesta, Kuga y perfiles Ford OBD-II).
 
-* **Ingesta automática de CSV de Car Scanner:** detecta automáticamente el separador (`,` o `;`), mapea PIDs mediante perfiles JSON y audita la frecuencia real de muestreo (`Hz`) y los huecos máximos de cada sensor.
-* **Procesado de señal (DSP):** remuestreo en rejilla uniforme configurable (`1–10 Hz`, por defecto `5 Hz`), hueco máximo interpolable (`3–20 s`), interpolación **PCHIP** y filtros de suavizado visual opcionales (**Savitzky-Golay** o **Media Móvil**).
-* **Vistas rápidas de canales:** presets integrados (*Vista Automática*, *Combustible + Encendido*, *Gestión Térmica* y *Personalizado*) con gráficos interactivos de Plotly.
-* **Modo Comparativa Dual (Log A vs. Log B):** superpone dos sesiones completas (línea continua vs. discontinua), avisa si la diferencia de duración activa supera el `25 %` y genera tablas comparativas de KPIs y canales.
-* **Detector de aceleraciones (Pulls en `t = 0.0 s`):** identifica tramos de aceleración sostenida y calcula duración, velocidad inicial/final, **`80–120 km/h`**, RPM pico, pico de soplado (`boost_bar`), tiempo de *spool* al `90 %`, pico de asistencia 48V, retraso por picado (*knock*) e IAT máxima.
-* **Diagnóstico automático y auditoría:** hallazgos clasificados por severidad (`critical`, `warning`, `info`, `ok`) con evidencia y recomendación por subsistema, más tablas de referencia rápida para EcoBoost, MHEV 48V y Diésel.
-* **Historial local en SQLite y vigilancia de tendencias:** registra automáticamente cada sesión en `data/telemetry_history.db`, permite añadir notas, importar lotes desde `data/raw/` y detecta desviaciones respecto a tu mediana histórica tras acumular suficientes sesiones previas del mismo vehículo.
-* **Informe PDF personalizable:** genera informes individuales o comparativos guardados en `informes_pdf/` eligiendo portada, KPIs, diagnóstico, pulls, regeneraciones, bloques de gráficas, canales extra y tabla estadística completa.
-* **Privacidad total:** todo se ejecuta en tu equipo sin cuentas ni subida de datos a servidores externos.
+### ✨ Qué puedes hacer con HIMF
 
----
+* **📈 Telemetría Sincronizada:** visualiza hasta 3 paneles configurables con vistas rápidas (*Automática*, *Combustible + Encendido*, *Gestión Térmica* o *Personalizado*), suavizado DSP, sombreado de aceleraciones y **modo comparativa dual (Log A vs. Log B)** con curvas superpuestas y tablas de diferencias.
+* **⚡ Comparador de Pulls (t = 0 s):** detecta aceleraciones sostenidas automáticamente, compara KPIs (80–120 km/h, RPM pico, boost pico, spool 90 %, asistencia 48V, picado/knock, IAT máx.) y alinea las curvas en `t = 0.0 s`.
+* **🩺 Diagnóstico y Auditoría de Sensores:** revisión automática de subsistemas (temperatura y desbalanceo de batería 48V, flujo de potencia BISG, red 12V, LTFT, retraso por picado, aceite, refrigerante, presión de turbo, rampa de inyección y saturación DPF en diésel) junto con una auditoría de frecuencia real de muestreo (Hz).
+* **📄 Informes PDF Personalizados:** elige qué secciones, bloques de gráficas y canales individuales exportar (en modo único o comparativa A vs. B). Los PDFs se guardan en `data/informes_pdf/` y quedan registrados en el historial.
+* **🗄️ Historial SQLite y Vigilancia de Tendencias:** guarda automáticamente tus CSV comprimidos en local, permite importación masiva desde `data/raw/`, notas por sesión y gráficas de evolución por sensor. A partir de la **6.ª sesión** del mismo vehículo (5 sesiones previas de referencia), activa la **Vigilancia Histórica** para avisarte si algún parámetro se sale de tu tendencia habitual.
+* **🌐 Bilingüe en vivo (Español / English):** autodetección del idioma del sistema y cambio instantáneo desde la barra lateral usando archivos JSON (`locales/es.json` y `locales/en.json`).
 
-## 📥 Descarga e instalación (Windows portable)
+### 🚗 Motorizaciones de referencia incluidas
 
-No necesitas instalar Python ni configurar ningún entorno.
+* **1.0 EcoBoost MHEV (48V)**
+* **1.0 EcoBoost (Gasolina)**
+* **Diésel (EcoBlue / TDCi)**
 
-1. Ve a la sección de [**Releases**](https://github.com/TU_USUARIO/HIMF/releases/latest) y descarga **`HIMF.zip`**.
-2. **⚠️ IMPORTANTE — Desbloquea el `.zip` ANTES de descomprimirlo:**
-   * Haz **clic derecho** sobre `HIMF.zip` → **Propiedades**.
-   * En la parte inferior derecha de la pestaña *General*, marca la casilla **Desbloquear**.
-   * Pulsa **Aplicar** → **Aceptar**.
+### 📱 Cómo exportar tus logs desde Car Scanner
 
-   > **¿Por qué es necesario?** Windows marca los archivos descargados de internet (*Mark of the Web*) y puede bloquear librerías internas (`.dll` de `pythonnet`) al descomprimirlos, haciendo que el programa se abra en el navegador en lugar de en su ventana nativa.
+1. En Car Scanner ve a **Configuración → Perfil de conexión** y elige el perfil de **Ford** correspondiente a tu coche para leer sensores extendidos.
+2. Conecta tu adaptador OBD-II (ELM327 / vLinker / OBDLink) y graba tu recorrido con normalidad.
+3. Ve a **Grabación de datos** → abre la sesión → pulsa **Exportar** y elige **CSV** (detecta automáticamente separador `;` o `,`).
+4. Súbelo desde la barra lateral de HIMF o déjalo en la carpeta `data/raw/` para importarlo al historial.
 
-   *(Si ya lo habías descomprimido sin desbloquearlo, puedes arreglarlo sin volver a descargar abriendo PowerShell y ejecutando:)*
-   ```powershell
-   Get-ChildItem -Path "C:\RUTA\A\TU\CARPETA\HIMF" -Recurse | Unblock-File
-   ```
+### 💻 Instalación y uso
 
-3. **Descomprime la carpeta entera** en el Escritorio o Documentos (no lo ejecutes desde dentro del `.zip`) y abre **`HIMF.exe`**. La primera carga suele tardar unos `10–15 segundos` mientras arranca el motor interno.
-4. **Aviso de Windows SmartScreen:** al ser un ejecutable independiente sin firma digital comercial, Windows puede mostrar *"Windows protegió su PC"* la primera vez. Pulsa **Más información** → **Ejecutar de todas formas**.
+#### Opción A — Ejecutable portable para Windows (recomendado)
+1. Descarga el `.zip` de la última versión en la pestaña **[Releases](https://github.com/baronprojcs/How-is-my-Ford-HIMF-/releases)**.
+2. Descomprime la carpeta en tu PC y ejecuta `HIMF.exe`.
 
----
-
-## 📱 Cómo exportar tus logs desde Car Scanner
-
-1. En **Car Scanner ELM OBD2**, ve a **Configuración → Perfil de conexión** y selecciona el perfil específico de **Ford** correspondiente a tu modelo (Focus, Puma, Fiesta, Kuga o Ford OBD-II) para registrar también los PIDs extendidos (turbo, batería 48V, *knock*, temperatura de aceite, etc.).
-2. Conecta tu adaptador OBD-II (ELM327 / vLinker / OBDLink) y realiza tu recorrido o lanzadas.
-3. Entra en **Grabación de datos** → abre la sesión grabada → pulsa **Exportar** → elige **CSV**.
-4. Pasa el archivo `.csv` al PC y cárgalo desde el panel izquierdo de HIMF (**Subir archivo CSV**) o cópialo en `data/raw/` para importarlo desde la pestaña **Historial y Tendencias**.
-
-### Motorizaciones con tablas de referencia integradas
-
-| Perfil de referencia | Principales sensores supervisados |
-| :--- | :--- |
-| **⚡ 1.0 EcoBoost MHEV (48V)** | `ltft_b1_pct`, `knock_retard_deg`, `boost_bar`, `hbat_temp_c`, `hbat_cell_delta_v`, `mhev_assist_kw`, `oil_temp_c`, `coolant_temp_c` |
-| **🔥 1.0 EcoBoost (Gasolina)** | `ltft_b1_pct`, `stft_b1_pct`, `knock_retard_deg`, `boost_bar`, `rail_pressure_bar`, `iat_c`, `oil_temp_c`, `coolant_temp_c` |
-| **🛢️ Diésel (EcoBlue / TDCi)** | `boost_bar`, `rail_pressure_bar`, `maf_gs`, `egt_b1s1_c`, `iat_c`, `oil_temp_c`, `coolant_temp_c`, `ecu_voltage_v` |
-
----
-
-## 🛠️ Ejecutar y compilar desde el código fuente
-
-### Requisitos
-* **Windows 10/11** (recomendado para la ventana nativa con `pywebview` / WebView2 y la generación de `.exe`).
-* **Python 3.10 o superior** (con `pip`).
-
-### 1. Clonar el repositorio e instalar dependencias
-
-```powershell
-git clone [https://github.com/TU_USUARIO/HIMF.git](https://github.com/TU_USUARIO/HIMF.git)
-cd HIMF
+#### Opción B — Ejecutar o compilar desde el código fuente
+```bash
+git clone [https://github.com/baronprojcs/How-is-my-Ford-HIMF-.git](https://github.com/baronprojcs/How-is-my-Ford-HIMF-.git)
+cd How-is-my-Ford-HIMF-
 python -m venv .venv
 .venv\Scripts\activate
-```
-
-Si el repositorio incluye `requirements.txt`:
-
-```powershell
-pip install -r requirements.txt
-```
-
-O instalando manualmente los paquetes principales:
-
-```powershell
-pip install streamlit pywebview pandas numpy scipy plotly matplotlib fpdf2 pyinstaller pythonnet clr-loader
-```
-
-### 2. Ejecutar directamente en local
-
-Para abrirlo con el lanzador de escritorio completo (ventana nativa + respaldo automático en navegador):
-
-```powershell
-python desktop_launcher.py
-```
-
-*(Si prefieres lanzarlo directamente en el navegador durante desarrollo:)*
-
-```powershell
+pip install streamlit pandas numpy scipy plotly fpdf2 matplotlib pywebview pythonnet clr-loader pillow pyinstaller
 streamlit run apps/desktop_streamlit/app.py
 ```
 
-### 3. Compilar el ejecutable portable (`.exe`)
+Para generar el ejecutable portable (`dist\HIMF\HIMF.exe`), ejecuta en Windows:
+```bat
+Construir_EXE.bat
+```
+El script valida `locales/es.json` y `locales/en.json`, incluye la carpeta `locales/` en PyInstaller y prepara `dist\HIMF\data\raw`.
 
-1. Asegúrate de tener tu icono (`icono.jpg`, `.png` o `.ico`, según lo indicado en el script) en la raíz del proyecto.
-2. Ejecuta **`Construir_EXE.bat`** desde la raíz del proyecto (doble clic o desde terminal).
-3. El paquete compilado se generará en la carpeta **`dist/`** listo para comprimir en `.zip` y distribuir (no copia tu carpeta `data/` ni tus registros personales).
+### 🔒 Privacidad
+Todos los archivos CSV, la base de datos SQLite y los informes PDF generados permanecen **exclusivamente en tu ordenador**. La aplicación no envía telemetría ni datos personales a internet.
+
+### 💬 Sugerencias, errores y apoyo
+Si encuentras un fallo al cargar tu CSV o quieres proponer soporte para otro motor Ford, abre un *Issue* en GitHub adjuntando las últimas líneas de `data/server.log` (puedes copiarlas desde la pestaña **Guía y Apoyo** dentro de la app).
+
+### 📄 Licencia
+Distribuido bajo licencia **GPLv3**.
 
 ---
 
-## 📂 Estructura del repositorio
+<a id="-english"></a>
+## 🇬🇧 English
 
-```text
-HIMF/
-├── apps/
-│   └── desktop_streamlit/
-│       └── app.py              # Interfaz principal en Streamlit
-├── telemetry_core/             # Motor de ingesta, DSP, pulls, diagnóstico, SQLite y PDF
-│   ├── database.py
-│   ├── diagnostics.py
-│   ├── event_detector.py
-│   ├── ingestor.py
-│   ├── pdf_report.py
-│   └── profile_loader.py
-├── profiles/                   # Perfiles de vehículo (.json)
-├── assets/                     # Capturas para el README (opcional)
-├── desktop_launcher.py         # Lanzador de escritorio (pywebview + fallback navegador)
-├── Construir_EXE.bat           # Script de compilación con PyInstaller
-├── LICENSE                     # Licencia GNU GPLv3
-└── README.md
+**HIMF (How Is My Ford)** is a free, open-source desktop analyzer for CSV telemetry logs exported from **Car Scanner**. Everything runs **100% locally** on your PC (no accounts, no cloud, no external servers) and is tailored for Ford owners and enthusiasts (Focus, Puma, Fiesta, Kuga, and Ford OBD-II profiles).
+
+### ✨ Key Features
+
+* **📈 Synced Telemetry:** up to 3 customizable stacked panels with quick presets (*Auto View*, *Fuel + Ignition*, *Thermal Management*, or *Custom*), DSP smoothing, pull overlays, and **dual comparison mode (Log A vs. Log B)** with dashed curve overlays and difference tables.
+* **⚡ Pull Comparator (t = 0 s):** automatically detects sustained accelerations, compares KPIs (80–120 km/h, peak RPM, peak boost, 90% spool time, peak 48V assist, max knock retard, max IAT), and aligns curves at `t = 0.0 s`.
+* **🩺 Automated Diagnostics & Sensor Audit:** checks key subsystems (48V battery temp & cell imbalance, BISG power flow, 12V voltage, LTFT, knock retard, oil & coolant temps, turbo boost, fuel rail pressure, and DPF soot on diesels) plus an actual sampling-rate (Hz) audit table.
+* **📄 Custom PDF Reports:** pick exact sections, chart groups, and extra individual channels to export (single log or A vs. B comparison). Reports are saved to `data/informes_pdf/` and logged in the history table.
+* **🗄️ Local SQLite History & Drift Watch:** stores compressed raw CSV logs locally with batch import from `data/raw/`, session notes, and historical per-channel trend charts. Starting from the **6th session** of the same vehicle (after 5 baseline logs), **Historical Drift Watch** highlights deviations against your personal median.
+* **🌐 Live Bilingual UI (Español / English):** automatic system language detection and instant switching from the sidebar backed by `locales/es.json` and `locales/en.json`.
+
+### 🚗 Included Engine Reference Tables
+
+* **1.0 EcoBoost MHEV (48V)**
+* **1.0 EcoBoost (Petrol)**
+* **Diesel (EcoBlue / TDCi)**
+
+### 📱 Exporting Logs from Car Scanner
+
+1. Open **Settings → Connection profile** in Car Scanner and select the **Ford** profile matching your vehicle to unlock extended PIDs.
+2. Connect your OBD-II adapter (ELM327 / vLinker / OBDLink) and record your drive as usual.
+3. Go to **Data recording** → open the session → tap **Export** and choose **CSV** (both `;` and `,` delimiters are auto-detected).
+4. Upload it in the HIMF sidebar or drop it into `data/raw/` to import it into history.
+
+### 💻 Installation & Usage
+
+#### Option A — Windows Portable Executable (recommended)
+1. Download the `.zip` archive from the **[Releases](https://github.com/baronprojcs/How-is-my-Ford-HIMF-/releases)** tab.
+2. Extract it anywhere on your PC and run `HIMF.exe`.
+
+#### Option B — Run or Build from Source
+```bash
+git clone [https://github.com/baronprojcs/How-is-my-Ford-HIMF-.git](https://github.com/baronprojcs/How-is-my-Ford-HIMF-.git)
+cd How-is-my-Ford-HIMF-
+python -m venv .venv
+.venv\Scripts\activate
+pip install streamlit pandas numpy scipy plotly fpdf2 matplotlib pywebview pythonnet clr-loader pillow pyinstaller
+streamlit run apps/desktop_streamlit/app.py
 ```
 
-En tiempo de ejecución, la aplicación crea automáticamente las carpetas **`data/`** (`data/raw/`, `telemetry_history.db`, `server.log`) e **`informes_pdf/`** junto al ejecutable o en la raíz del proyecto.
+To build the portable executable (`dist\HIMF\HIMF.exe`) on Windows:
+```bat
+Construir_EXE.bat
+```
+The build script validates `locales/es.json` and `locales/en.json`, bundles `locales/` into PyInstaller, and prepares `dist\HIMF\data\raw`.
 
----
+### 🔒 Privacy
+All CSV files, the SQLite database, and generated PDF reports stay **strictly on your local machine**. No telemetry or personal data is ever uploaded.
 
-## ❓ Solución de problemas
+### 💬 Feedback & Bug Reports
+Found a bug loading your CSV or want support for another Ford engine? Open a GitHub *Issue* and include the last lines of `data/server.log` (available directly inside the app under **Guide & Support**).
 
-* **Se abre en el navegador en lugar de en una ventana de programa:** casi siempre ocurre porque no se desbloqueó `HIMF.zip` antes de descomprimirlo. Desbloquéalo en *Propiedades → Desbloquear* (o ejecuta `Unblock-File` en PowerShell sobre toda la carpeta). También ocurre si en tu sistema falta el entorno de **Microsoft Edge WebView2**.
-* **El navegador dice que el servidor no responde (en modo respaldo):** si salta el aviso *"HIMF se ha abierto en tu navegador predeterminado. Pulsa Aceptar cuando termines de usarlo para cerrar el programa"*, **no pulses Aceptar** mientras lo estés usando, ya que al aceptar se cierra el servidor interno.
-* **Error al iniciar el motor interno:** revisa el archivo **`data/server.log`** generado junto a `HIMF.exe` o copia el bloque de diagnóstico desde la pestaña **ℹ️ Guía y Apoyo → 🛠️ Copiar datos técnicos**.
-
----
-
-## 💬 Sugerencias, reporte de errores y apoyo
-
-¿Has encontrado algún fallo con tu CSV, quieres pedir compatibilidad para otro motor Ford o proponer alguna mejora?
-
-* 🐛 **Formulario de sugerencias / errores:** [Enviar en Google Forms](https://forms.gle/LTtMG7EFk9SeuaLo8)
-* ✉️ **Correo directo:** [baronprojcs@gmail.com](mailto:baronprojcs@gmail.com)
-* 🧩 **Issues en GitHub:** puedes abrir un [*Issue*](https://github.com/TU_USUARIO/HIMF/issues) adjuntando las últimas líneas de `data/server.log`.
-
-Si la herramienta te resulta útil para revisar tus logs o vigilar tu motor, puedes apoyar el desarrollo del proyecto de forma totalmente voluntaria:
-
-* ☕ **Ko-fi:** [ko-fi.com/baronprojcs](https://ko-fi.com/baronprojcs)
-* 💳 **PayPal:** [paypal.me/BaronProjcs](https://paypal.me/BaronProjcs)
-
----
-
-## ⚠️ Aviso legal
-
-HIMF es un proyecto independiente creado por y para aficionados al motor y **no está afiliado ni respaldado por Ford Motor Company**. Las tablas de referencia y alertas automáticas tienen carácter **exclusivamente orientativo** y no sustituyen una diagnosis profesional en taller.
-
-## 📄 Licencia
-
-Distribuido bajo licencia **[GNU General Public License v3.0 (GPLv3)](LICENSE)**. Puedes usar, estudiar, modificar y compartir el código libremente, siempre que cualquier obra derivada mantenga esta misma licencia abierta.
+### 📄 License
+Licensed under **GPLv3**.
