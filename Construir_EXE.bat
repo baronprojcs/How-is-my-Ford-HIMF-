@@ -12,11 +12,18 @@ if not exist ".venv\Scripts\python.exe" (
     )
 )
 
-echo [2/4] Instalando dependencias y preparando icono...
+echo [2/4] Instalando dependencias, preparando icono y validando idiomas...
 ".venv\Scripts\python.exe" -m pip install --upgrade pip
 ".venv\Scripts\python.exe" -m pip install streamlit pandas numpy scipy plotly fpdf2 matplotlib pywebview pythonnet clr-loader pillow pyinstaller
 
 ".venv\Scripts\python.exe" -c "from pathlib import Path; from PIL import Image; src = next((p for p in [Path('icono.ico'), Path('icono.png'), Path('icono.jpg'), Path('icono.jpeg')] if p.exists()), None); img = Image.open(src).convert('RGBA') if src else None; img.save('icono.ico', format='ICO', sizes=[(256,256),(128,128),(64,64),(48,48),(32,32),(16,16)]) if (img and src.suffix.lower() != '.ico') else None; print('Icono preparado:', src if src else 'Sin icono personalizado')"
+
+".venv\Scripts\python.exe" -c "import json; from pathlib import Path; [json.loads(p.read_text(encoding='utf-8')) for p in (Path('locales/es.json'), Path('locales/en.json'))]; print('Idiomas validados: locales/es.json y locales/en.json OK')"
+if errorlevel 1 (
+    echo ERROR: Revisa que locales\es.json y locales\en.json existan y sean JSON validos.
+    pause
+    exit /b 1
+)
 
 set "ICON_FLAG="
 if exist "icono.ico" (
@@ -33,6 +40,7 @@ echo [3/4] Compilando HIMF.exe (puede tardar 2-3 minutos)...
     %ICON_FLAG% ^
     --add-data "apps;apps" ^
     --add-data "profiles;profiles" ^
+    --add-data "locales;locales" ^
     --add-data "telemetry_core;telemetry_core" ^
     --copy-metadata streamlit ^
     --copy-metadata altair ^

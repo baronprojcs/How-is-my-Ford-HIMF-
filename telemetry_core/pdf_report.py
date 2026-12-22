@@ -12,33 +12,42 @@ import numpy as np
 import pandas as pd
 from fpdf import FPDF
 
+from .i18n import t
+
 
 CHART_GROUPS: Dict[str, Dict[str, Any]] = {
     "Motor y Rendimiento": {
+        "i18n_key": "pdf.groups.engine_perf",
         "channels": ["rpm", "engine_load_pct", "throttle_pct", "engine_power_kw"],
         "ylabel": "RPM / % / kW",
     },
     "Turbo y Admisión": {
+        "i18n_key": "pdf.groups.turbo_intake",
         "channels": ["boost_bar", "map_kpa", "iat_c", "maf_gs"],
         "ylabel": "bar / kPa / °C",
     },
     "Gestión Térmica": {
+        "i18n_key": "pdf.groups.thermal",
         "channels": ["coolant_temp_c", "oil_temp_c", "iat_c"],
-        "ylabel": "Temperatura (°C)",
+        "ylabel": "°C",
     },
     "Combustible y Encendido": {
+        "i18n_key": "pdf.groups.fuel_ignition",
         "channels": ["stft_b1_pct", "ltft_b1_pct", "fuel_rate_lh", "timing_advance_deg", "knock_retard_deg"],
         "ylabel": "% / l/h / °",
     },
     "Sistema MHEV 48V": {
+        "i18n_key": "pdf.groups.mhev_48v",
         "channels": ["hbat_voltage_v", "hbat_current_a", "hbat_temp_c", "hbat_cell_delta_v", "mhev_assist_kw"],
         "ylabel": "V / A / °C / kW",
     },
     "Sistema Eléctrico 12V": {
+        "i18n_key": "pdf.groups.electrical_12v",
         "channels": ["ecu_voltage_v", "battery_12v_v"],
-        "ylabel": "Voltaje (V)",
+        "ylabel": "V",
     },
     "Velocidad del Vehículo": {
+        "i18n_key": "pdf.groups.vehicle_speed",
         "channels": ["speed_kmh"],
         "ylabel": "km/h",
     },
@@ -47,15 +56,23 @@ CHART_GROUPS: Dict[str, Dict[str, Any]] = {
 EXCLUDED_COLS = {"abs_seconds", "time_s", "SECONDS", "seconds", "t"}
 
 
-def _get_time_axis(df: pd.DataFrame) -> Tuple[np.ndarray, str]:
+def get_chart_group_label(group_name: str, lang: str = "en") -> str:
+    cfg = CHART_GROUPS.get(group_name)
+    if cfg and "i18n_key" in cfg:
+        return t(cfg["i18n_key"], lang)
+    return group_name
+
+
+def _get_time_axis(df: pd.DataFrame, lang: str = "en") -> Tuple[np.ndarray, str]:
+    time_lbl = t("pdf.axis_time_s", lang)
     for col in ("time_s", "SECONDS", "seconds", "t"):
         if col in df.columns:
-            t = pd.to_numeric(df[col], errors="coerce").to_numpy()
-            return t - np.nanmin(t), "Tiempo (s)"
+            arr = pd.to_numeric(df[col], errors="coerce").to_numpy()
+            return arr - np.nanmin(arr), time_lbl
     idx = pd.to_numeric(pd.Series(df.index), errors="coerce").to_numpy()
     if np.isfinite(idx).any():
-        return idx - np.nanmin(idx), "Tiempo (s)"
-    return np.arange(len(df), dtype=float), "Muestras"
+        return idx - np.nanmin(idx), time_lbl
+    return np.arange(len(df), dtype=float), t("pdf.axis_samples", lang)
 
 
 def _extract_findings(findings_obj: Any) -> List[Any]:
@@ -70,9 +87,9 @@ def _extract_findings(findings_obj: Any) -> List[Any]:
     return []
 
 
-def _parse_finding_fields(f: Any) -> Dict[str, str]:
+def _parse_finding_fields(f: Any, lang: str = "en") -> Dict[str, str]:
     sev = str(getattr(f, "severity", "info")).upper()
-    title = str(getattr(f, "title", "Hallazgo"))
+    title = str(getattr(f, "title", t("pdf.default_finding_title", lang)))
     cat = str(getattr(f, "category", "general")).upper()
     summary = str(
         getattr(f, "summary", None)
@@ -126,12 +143,13 @@ def _render_multi_channel_chart(
     df: pd.DataFrame,
     title: str,
     channels: List[str],
+    lang: str = "en",
 ) -> Optional[io.BytesIO]:
     present = [c for c in channels if c in df.columns and df[c].dropna().shape[0] > 1]
     if not present:
         return None
 
-    t, xlabel = _get_time_axis(df)
+    t_axis, xlabel = _get_time_axis(df, lang=lang)
     n = len(present)
     fig, axes = plt.subplots(n, 1, figsize=(9.2, max(2.4, 2.0 * n)), sharex=True, dpi=150)
     if n == 1:
@@ -141,7 +159,7 @@ def _render_multi_channel_chart(
 
     for ax, col, color in zip(axes, present, colors * 3):
         y = pd.to_numeric(df[col], errors="coerce")
-        ax.plot(t, y, color=color, linewidth=1.15)
+        ax.plot(t_axis, y, color=color, linewidth=1.15)
         ax.set_ylabel(col, fontsize=8, fontweight="bold")
         ax.grid(True, linestyle="--", alpha=0.35)
         ax.tick_params(labelsize=7.5)
@@ -169,9 +187,10 @@ def _render_multi_channel_chart(
 
 
 class _TelemetryPDF(FPDF):
-    def __init__(self, vehicle_name: str):
+    def __init__(self, vehicle_name: str, lang: str = "en"):
         super().__init__(orientation="P", unit="mm", format="A4")
         self.vehicle_name = vehicle_name
+        self.lang = lang
         self.unicode_ready = False
         self.font_family_name = "Helvetica"
         self._load_unicode_font()
@@ -210,7 +229,7 @@ class _TelemetryPDF(FPDF):
         self.set_y(-12)
         self.set_font(self.font_family_name, "I", 8)
         self.set_text_color(130, 130, 130)
-        self.cell(0, 8, self.safe(f"HIMF - How Is My Ford  |  Página {self.page_no()}"), align="C")
+        self.cell(0, 8, self.safe(t("pdf.footer_page", self.lang, page=self.page_no())), align="C")
 
     def section_title(self, title: str) -> None:
         self.ln(3)
@@ -234,14 +253,18 @@ def get_available_chart_groups(df: pd.DataFrame) -> Dict[str, List[str]]:
 
 
 def _render_findings_block(pdf: _TelemetryPDF, findings_list: List[Any]) -> None:
+    lang = pdf.lang
     if not findings_list:
         pdf.set_x(pdf.l_margin)
         pdf.set_font(pdf.font_family_name, "I", 9.5)
-        pdf.cell(pdf.epw, 7, pdf.safe("No se detectaron alertas ni anomalías en esta sesión."), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(pdf.epw, 7, pdf.safe(t("pdf.no_findings", lang)), new_x="LMARGIN", new_y="NEXT")
         return
 
+    ev_label = t("tab3.evidence_label", lang)
+    rec_label = t("tab3.recommendation_label", lang)
+
     for f in findings_list:
-        parsed = _parse_finding_fields(f)
+        parsed = _parse_finding_fields(f, lang=lang)
         sev = parsed["severity"]
         if "CRIT" in sev or "ERR" in sev:
             pdf.set_text_color(180, 30, 30)
@@ -264,28 +287,51 @@ def _render_findings_block(pdf: _TelemetryPDF, findings_list: List[Any]) -> None
             pdf.set_x(pdf.l_margin)
             pdf.set_font(pdf.font_family_name, "I", 8.5)
             pdf.set_text_color(95, 95, 95)
-            pdf.multi_cell(pdf.epw, 5, pdf.safe(f"Evidencia: {parsed['evidence']}"))
+            pdf.multi_cell(pdf.epw, 5, pdf.safe(f"{ev_label}: {parsed['evidence']}"))
 
         if sev != "OK" and parsed["recommendation"]:
             pdf.set_x(pdf.l_margin)
             pdf.set_font(pdf.font_family_name, "B", 8.5)
             pdf.set_text_color(30, 70, 120)
-            pdf.multi_cell(pdf.epw, 5, pdf.safe(f"Recomendación: {parsed['recommendation']}"))
+            pdf.multi_cell(pdf.epw, 5, pdf.safe(f"{rec_label}: {parsed['recommendation']}"))
 
         pdf.ln(2)
 
 
 def _render_pulls_table(pdf: _TelemetryPDF, tagged_pulls: List[Tuple[str, Any]], is_compare: bool) -> None:
+    lang = pdf.lang
+
     def _fmt(val: Any, pattern: str = "{:.1f}", suffix: str = "") -> str:
         if val is None or (isinstance(val, float) and np.isnan(val)):
             return "-"
         return f"{pattern.format(val)}{suffix}"
 
     if is_compare:
-        headers = ["Log", "Pull", "Tramo (s)", "Dur.", "Vel. (km/h)", "RPM Pico", "Boost", "Spool", "Knock", "IAT"]
+        headers = [
+            t("pdf.pull_col_log", lang),
+            t("pdf.pull_col_pull", lang),
+            t("pdf.pull_col_window", lang),
+            t("pdf.pull_col_dur", lang),
+            t("pdf.pull_col_speed", lang),
+            t("pdf.pull_col_rpm_peak", lang),
+            t("pdf.pull_col_boost", lang),
+            t("pdf.pull_col_spool", lang),
+            t("pdf.pull_col_knock", lang),
+            t("pdf.pull_col_iat", lang),
+        ]
         rel_widths = [0.06, 0.09, 0.14, 0.08, 0.17, 0.10, 0.11, 0.08, 0.08, 0.09]
     else:
-        headers = ["Pull", "Tramo (s)", "Dur.", "Vel. (km/h)", "RPM Pico", "Boost", "Spool 90%", "Knock", "IAT Máx"]
+        headers = [
+            t("pdf.pull_col_pull", lang),
+            t("pdf.pull_col_window", lang),
+            t("pdf.pull_col_dur", lang),
+            t("pdf.pull_col_speed", lang),
+            t("pdf.pull_col_rpm_peak", lang),
+            t("pdf.pull_col_boost", lang),
+            t("pdf.pull_col_spool_90", lang),
+            t("pdf.pull_col_knock", lang),
+            t("pdf.pull_col_iat_max", lang),
+        ]
         rel_widths = [0.10, 0.15, 0.08, 0.17, 0.11, 0.11, 0.10, 0.09, 0.09]
 
     col_widths = [pdf.epw * w for w in rel_widths]
@@ -342,6 +388,7 @@ def build_telemetry_pdf(
     session_b: Any = None,
     findings_b: Any = None,
     pulls_b: Any = None,
+    lang: str = "en",
 ) -> bytes:
     opts = options or {}
     is_compare = session_b is not None
@@ -352,12 +399,12 @@ def build_telemetry_pdf(
         if is_compare else pd.DataFrame()
     )
 
-    vehicle_name = getattr(session, "vehicle_name", "Vehículo OBD-II")
+    vehicle_name = getattr(session, "vehicle_name", t("pdf.default_vehicle", lang))
     source_a = Path(str(getattr(session, "source_file", "sesion_a.csv"))).name
     dur_a = float(getattr(session, "duration_s", 0.0) or 0.0)
     target_fs = getattr(session, "target_fs_hz", "-")
 
-    pdf = _TelemetryPDF(vehicle_name=vehicle_name)
+    pdf = _TelemetryPDF(vehicle_name=vehicle_name, lang=lang)
     pdf.add_page()
 
     # 1. PORTADA / RESUMEN DE SESIÓN
@@ -365,48 +412,76 @@ def build_telemetry_pdf(
         pdf.set_x(pdf.l_margin)
         pdf.set_font(pdf.font_family_name, "B", 18)
         pdf.set_text_color(15, 35, 65)
-        title_txt = "HIMF - Informe Comparativo de Telemetría (A vs. B)" if is_compare else "HIMF - Informe Completo de Telemetría"
+        title_txt = t("pdf.title_compare", lang) if is_compare else t("pdf.title_single", lang)
         pdf.cell(pdf.epw, 10, pdf.safe(title_txt), new_x="LMARGIN", new_y="NEXT")
 
         pdf.set_font(pdf.font_family_name, "", 10)
         pdf.set_text_color(70, 70, 70)
         pdf.set_x(pdf.l_margin)
-        pdf.cell(pdf.epw, 6, pdf.safe(f"Vehículo: {vehicle_name}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(pdf.epw, 6, pdf.safe(t("pdf.vehicle_label", lang, vehicle=vehicle_name)), new_x="LMARGIN", new_y="NEXT")
 
         if not is_compare:
             pdf.set_x(pdf.l_margin)
-            pdf.cell(pdf.epw, 6, pdf.safe(f"Archivo origen: {source_a}"), new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(pdf.epw, 6, pdf.safe(t("pdf.source_file_label", lang, file=source_a)), new_x="LMARGIN", new_y="NEXT")
             pdf.set_x(pdf.l_margin)
-            pdf.cell(pdf.epw, 6, pdf.safe(f"Duración: {dur_a / 60:.1f} min ({dur_a:.0f} s)  |  Frecuencia: {target_fs} Hz  |  Canales: {len(df_a.columns)}"), new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(
+                pdf.epw,
+                6,
+                pdf.safe(
+                    t(
+                        "pdf.summary_meta_single",
+                        lang,
+                        dur_min=dur_a / 60,
+                        dur_s=dur_a,
+                        fs=target_fs,
+                        channels=len(df_a.columns),
+                    )
+                ),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
         else:
             source_b = Path(str(getattr(session_b, "source_file", "sesion_b.csv"))).name
             dur_b = float(getattr(session_b, "duration_s", 0.0) or 0.0)
             pdf.set_x(pdf.l_margin)
-            pdf.cell(pdf.epw, 6, pdf.safe(f"Log A (Referencia): {source_a}  |  Duración: {dur_a / 60:.1f} min ({dur_a:.0f} s)"), new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(
+                pdf.epw,
+                6,
+                pdf.safe(t("pdf.summary_log_a", lang, file=source_a, dur_min=dur_a / 60, dur_s=dur_a)),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
             pdf.set_x(pdf.l_margin)
-            pdf.cell(pdf.epw, 6, pdf.safe(f"Log B (Comparado):  {source_b}  |  Duración: {dur_b / 60:.1f} min ({dur_b:.0f} s)"), new_x="LMARGIN", new_y="NEXT")
+            pdf.cell(
+                pdf.epw,
+                6,
+                pdf.safe(t("pdf.summary_log_b", lang, file=source_b, dur_min=dur_b / 60, dur_s=dur_b)),
+                new_x="LMARGIN",
+                new_y="NEXT",
+            )
 
+        gen_date = datetime.now().strftime(t("pdf.date_fmt", lang))
         pdf.set_x(pdf.l_margin)
-        pdf.cell(pdf.epw, 6, pdf.safe(f"Generado: {datetime.now().strftime('%d/%m/%Y %H:%M')}"), new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(pdf.epw, 6, pdf.safe(t("pdf.generated_label", lang, date=gen_date)), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(3)
 
     # 2. KPIs PRINCIPALES (MODO ÚNICO O COMPARATIVO A vs B)
     if opts.get("include_kpis", True) and not df_a.empty:
         kpi_defs = [
-            ("RPM Máx", "rpm", "max", "rpm"),
-            ("Velocidad Máx", "speed_kmh", "max", "km/h"),
-            ("Turbo Máx", "boost_bar", "max", "bar"),
-            ("Refrigerante Máx", "coolant_temp_c", "max", "°C"),
-            ("Aceite Máx", "oil_temp_c", "max", "°C"),
-            ("IAT Máx", "iat_c", "max", "°C"),
-            ("LTFT Media", "ltft_b1_pct", "mean", "%"),
-            ("STFT Media", "stft_b1_pct", "mean", "%"),
-            ("Batería 12V Mín", "ecu_voltage_v", "min", "V"),
-            ("Batería 48V Temp Máx", "hbat_temp_c", "max", "°C"),
+            (t("header.kpi_rpm", lang), "rpm", "max", "rpm"),
+            (t("header.kpi_speed", lang), "speed_kmh", "max", "km/h"),
+            (t("header.kpi_boost", lang), "boost_bar", "max", "bar"),
+            (t("tab1.kpi_coolant", lang), "coolant_temp_c", "max", "°C"),
+            (t("header.kpi_oil", lang), "oil_temp_c", "max", "°C"),
+            (t("header.kpi_iat", lang), "iat_c", "max", "°C"),
+            (t("tab1.kpi_ltft_mean", lang), "ltft_b1_pct", "mean", "%"),
+            (t("tab1.kpi_stft_mean", lang), "stft_b1_pct", "mean", "%"),
+            (t("pdf.kpi_bat12_min", lang), "ecu_voltage_v", "min", "V"),
+            (t("tab1.kpi_hbat_temp", lang), "hbat_temp_c", "max", "°C"),
         ]
 
         if not is_compare:
-            pdf.section_title("Resumen de KPIs Clave")
+            pdf.section_title(t("pdf.kpis_single_title", lang))
             rows = []
             for label, col, agg, unit in kpi_defs:
                 if col in df_a.columns and df_a[col].dropna().shape[0] > 0:
@@ -427,13 +502,14 @@ def build_telemetry_pdf(
                 else:
                     pdf.ln(7)
         else:
-            pdf.section_title("Comparativa de KPIs Clave (Log A vs. Log B)")
+            pdf.section_title(t("pdf.kpis_compare_title", lang))
             widths = [pdf.epw * 0.34, pdf.epw * 0.22, pdf.epw * 0.22, pdf.epw * 0.22]
             pdf.set_x(pdf.l_margin)
             pdf.set_font(pdf.font_family_name, "B", 9)
             pdf.set_fill_color(22, 48, 82)
             pdf.set_text_color(255, 255, 255)
-            for h, w in zip(["Indicador", "Log A", "Log B", "Diferencia (B - A)"], widths):
+            comp_headers = [t("tab1.col_indicator", lang), "Log A", "Log B", t("tab1.col_diff_ba", lang)]
+            for h, w in zip(comp_headers, widths):
                 pdf.cell(w, 7, pdf.safe(h), border=1, fill=True, align="C")
             pdf.ln()
 
@@ -464,13 +540,13 @@ def build_telemetry_pdf(
     if opts.get("include_findings", True):
         list_a = _extract_findings(findings)
         if not is_compare:
-            pdf.section_title(f"Diagnóstico Automático ({len(list_a)} hallazgos)")
+            pdf.section_title(t("pdf.findings_single_title", lang, count=len(list_a)))
             _render_findings_block(pdf, list_a)
         else:
             list_b = _extract_findings(findings_b)
-            pdf.section_title(f"Diagnóstico Log A ({len(list_a)} hallazgos)")
+            pdf.section_title(t("pdf.findings_log_a_title", lang, count=len(list_a)))
             _render_findings_block(pdf, list_a)
-            pdf.section_title(f"Diagnóstico Log B ({len(list_b)} hallazgos)")
+            pdf.section_title(t("pdf.findings_log_b_title", lang, count=len(list_b)))
             _render_findings_block(pdf, list_b)
 
     # 4. PULLS DETECTADOS
@@ -479,28 +555,29 @@ def build_telemetry_pdf(
         if is_compare:
             tagged_pulls.extend([("B", p) for p in (pulls_b or [])])
         if tagged_pulls:
-            pdf.section_title(f"Aceleraciones / Pulls Detectados ({len(tagged_pulls)})")
+            pdf.section_title(t("pdf.pulls_title", lang, count=len(tagged_pulls)))
             _render_pulls_table(pdf, tagged_pulls, is_compare=is_compare)
 
     # 5. REGENERACIONES
     if opts.get("include_regens", False) and regens:
-        pdf.section_title(f"Regeneraciones Detectadas ({len(regens)})")
+        pdf.section_title(t("pdf.regens_title", lang, count=len(regens)))
         pdf.set_font(pdf.font_family_name, "", 9)
         for idx, r in enumerate(regens, 1):
             pdf.set_x(pdf.l_margin)
-            pdf.multi_cell(pdf.epw, 5.5, pdf.safe(f"Evento #{idx}: {r}"))
+            pdf.multi_cell(pdf.epw, 5.5, pdf.safe(t("pdf.regen_event", lang, idx=idx, regen=r)))
 
     # 6. GRÁFICAS POR BLOQUE TEMÁTICO
     selected_groups: List[str] = opts.get("selected_chart_groups", [])
     if selected_groups and not df_a.empty:
         pdf.add_page()
-        pdf.section_title("Gráficas de Telemetría por Sistema (Log A)")
+        pdf.section_title(t("pdf.charts_section_title", lang))
         avail_groups = get_available_chart_groups(df_a)
         for group_name in selected_groups:
             cols = avail_groups.get(group_name, [])
             if not cols:
                 continue
-            img_buf = _render_multi_channel_chart(df_a, group_name, cols)
+            group_label = get_chart_group_label(group_name, lang)
+            img_buf = _render_multi_channel_chart(df_a, group_label, cols, lang=lang)
             if img_buf:
                 if pdf.get_y() > 200:
                     pdf.add_page()
@@ -511,9 +588,10 @@ def build_telemetry_pdf(
     custom_channels: List[str] = opts.get("custom_channels", [])
     if custom_channels and not df_a.empty:
         pdf.add_page()
-        pdf.section_title("Gráficas de Canales Seleccionados")
+        pdf.section_title(t("pdf.custom_charts_title", lang))
         for col in custom_channels:
-            img_buf = _render_multi_channel_chart(df_a, f"Canal: {col}", [col])
+            chart_title = t("pdf.custom_chart_title", lang, channel=col)
+            img_buf = _render_multi_channel_chart(df_a, chart_title, [col], lang=lang)
             if img_buf:
                 if pdf.get_y() > 215:
                     pdf.add_page()
@@ -524,12 +602,19 @@ def build_telemetry_pdf(
     if opts.get("include_channel_stats", True) and not df_a.empty:
         pdf.add_page()
         if not is_compare:
-            pdf.section_title("Estadísticas Completas por Canal")
+            pdf.section_title(t("pdf.stats_single_title", lang))
             pdf.set_x(pdf.l_margin)
             pdf.set_font(pdf.font_family_name, "B", 8.5)
             pdf.set_fill_color(22, 48, 82)
             pdf.set_text_color(255, 255, 255)
-            headers = [("Canal", 70), ("Mín", 24), ("Media", 24), ("Mediana", 24), ("Máx", 24), ("Muestras", 24)]
+            headers = [
+                (t("tab1.col_channel", lang), 70),
+                (t("tab3.col_min", lang), 24),
+                (t("tab3.col_mean", lang), 24),
+                (t("pdf.col_median", lang), 24),
+                (t("tab3.col_max", lang), 24),
+                (t("tab3.col_samples", lang), 24),
+            ]
             for h, w in headers:
                 pdf.cell(w, 7, pdf.safe(h), border=1, fill=True, align="C")
             pdf.ln()
@@ -554,7 +639,7 @@ def build_telemetry_pdf(
                 pdf.cell(24, 6, f"{len(s)}", border=1, fill=fill, align="R", new_x="LMARGIN", new_y="NEXT")
                 row_idx += 1
         else:
-            pdf.section_title("Tabla Comparativa Completa de Canales (Log A vs. Log B)")
+            pdf.section_title(t("pdf.stats_compare_title", lang))
             all_cols = sorted([c for c in (set(df_a.columns) | set(df_b.columns)) if c not in EXCLUDED_COLS])
             widths = [
                 pdf.epw * 0.30,
@@ -565,7 +650,16 @@ def build_telemetry_pdf(
             pdf.set_font(pdf.font_family_name, "B", 8)
             pdf.set_fill_color(22, 48, 82)
             pdf.set_text_color(255, 255, 255)
-            for h, w in zip(["Canal", "Med [A]", "Med [B]", "Δ Med", "Máx [A]", "Máx [B]", "Δ Máx"], widths):
+            comp_stats_headers = [
+                t("tab1.col_channel", lang),
+                t("pdf.col_med_a", lang),
+                t("pdf.col_med_b", lang),
+                t("pdf.col_dmed", lang),
+                t("pdf.col_max_a", lang),
+                t("pdf.col_max_b", lang),
+                t("pdf.col_dmax", lang),
+            ]
+            for h, w in zip(comp_stats_headers, widths):
                 pdf.cell(w, 7, pdf.safe(h), border=1, fill=True, align="C")
             pdf.ln()
 

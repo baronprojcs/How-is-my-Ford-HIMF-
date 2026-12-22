@@ -1,0 +1,453 @@
+{
+  "sidebar": {
+    "title": "⚙️ Configuración DSP",
+    "db_count": "🗄️ Muestras registradas en BD: **{count}**",
+    "analysis_mode": "Modo de análisis",
+    "mode_single": "Log Único",
+    "mode_compare": "Comparar 2 Logs (A vs B)",
+    "autodetect_profile": "Autodetectar perfil (Recomendado)",
+    "log_a": "Log A (Referencia)",
+    "log_b": "Log B (Comparado)",
+    "compare_tip": "💡 **Recomendación:** Para comparar dos sesiones completas de forma justa, elige logs de una **duración y recorrido similares**.",
+    "resample_header": "Parámetros de Remuestreo",
+    "target_hz": "Frecuencia rejilla (Hz)",
+    "max_gap_s": "Hueco máximo interpolable (s)",
+    "smooth_header": "Filtro de Suavizado Visual",
+    "smooth_method": "Método de filtrado",
+    "smooth_none": "Ninguno (Señal PCHIP)",
+    "smooth_savgol": "Savitzky-Golay (Preserva picos)",
+    "smooth_ma": "Media Móvil",
+    "smooth_window": "Ventana de suavizado (muestras)",
+    "source_label": "Origen ({label})",
+    "source_db": "🗄️ Historial Base de Datos",
+    "source_local": "Carpeta local (data/raw)",
+    "source_upload": "Subir archivo CSV",
+    "saved_session": "Muestra guardada ({label})",
+    "no_local_csvs": "No hay CSVs en data/raw/.",
+    "local_file": "Archivo ({label})",
+    "upload_csv": "Subir CSV ({label})",
+    "profile_label": "Perfil ({label})"
+  },
+  "empty": {
+    "title": "🏎️ HIMF — How Is My Ford",
+    "subtitle": "Analizador avanzado de telemetría OBD-II y diagnóstico para motores Ford EcoBoost, MHEV 48V y EcoBlue/TDCi",
+    "select_log_a": "👈 Selecciona o sube un archivo CSV de Car Scanner en el panel lateral izquierdo para comenzar.",
+    "select_log_b": "👈 Selecciona o sube también el **Log B** en el panel lateral para activar la comparación."
+  },
+  "header": {
+    "pause_detail": " (Activo real: **{active_dur:.1f} s**, pausa: {pause_s:.0f} s)",
+    "single_caption": "ID BD: **#{id}** | Archivo: **{file}** | Perfil: `{profile}` | Duración: **{dur_s:.1f} s** ({dur_min:.2f} min){pause_txt} | Sensores activos: **{sensors}**",
+    "kpi_rpm": "RPM Máximas",
+    "kpi_speed": "Velocidad Máx",
+    "kpi_boost": "Turbo Pico",
+    "kpi_mhev": "Asistencia 48V Máx",
+    "kpi_oil": "Aceite Máx",
+    "kpi_iat": "Admisión (IAT) Máx",
+    "kpi_pulls": "Pulls Detectados",
+    "compare_title": "⚔️ Comparativa Dual de Telemetría (Log A vs. Log B)",
+    "compare_info": "ℹ️ **Nota de metodología DSP:** Para que la comparación de curvas temporales y medias globales sea representativa, **es recomendable que ambos archivos tengan una duración activa y tipo de recorrido similares**. Si tienen distinta duración total, utiliza la pestaña **⚡ Comparador de Pulls (t=0s)** para alinear aceleraciones puntuales.",
+    "compare_dur_warning": "⚠️ **Diferencia notable de duración activa detectada ({diff_pct:.0f}%):** Log A tiene **{dur_a_s:.1f} s** activos ({dur_a_min:.1f} min) frente a Log B con **{dur_b_s:.1f} s** activos ({dur_b_min:.1f} min). Tenlo en cuenta al interpretar los ejes temporales superpuestos.",
+    "compare_card_caption": "`{file}` | Activo: **{active_dur:.1f} s** | Pulls: **{pulls}**"
+  },
+  "drift": {
+    "item": "**{label}**: {current:.2f}{unit} (histórico: {baseline:.2f}{unit}, Δ {delta:+.2f})",
+    "critical_banner": "🚨 **Vigilancia Histórica ({count} variaciones fuera de tendencia en Log A):** {summary} — Revisa el detalle en la pestaña **🗄️ Historial y Tendencias**.",
+    "warning_banner": "⚠️ **Vigilancia Histórica ({count} variaciones detectadas en Log A):** {summary} — Revisa el detalle en la pestaña **🗄️ Historial y Tendencias**."
+  },
+  "tabs": {
+    "telemetry": "📈 Telemetría Sincronizada",
+    "pulls": "⚡ Comparador de Pulls (t=0s)",
+    "diagnostics": "🩺 Diagnóstico y Auditoría",
+    "pdf": "📄 Informe PDF",
+    "history": "🗄️ Historial y Tendencias",
+    "guide": "ℹ️ Guía y Apoyo"
+  },
+  "tab1": {
+    "quick_view": "Vista rápida de canales",
+    "preset_auto": "Vista Automática (Principales)",
+    "preset_fuel_ign": "Combustible + Encendido",
+    "preset_thermal": "Gestión Térmica",
+    "preset_custom": "Personalizado",
+    "panel_1": "Panel 1 (Superior)",
+    "panel_2": "Panel 2 (Central)",
+    "panel_3": "Panel 3 (Inferior)",
+    "show_pulls": "Resaltar tramos de aceleración (Pulls) en las gráficas",
+    "compare_line_legend": "En modo comparación: **Línea continua = Log A** | **Línea discontinua = Log B**",
+    "select_channel_info": "Selecciona al menos un canal en alguno de los paneles superiores para visualizar la gráfica.",
+    "subplot_title": "Panel {idx}",
+    "x_axis_time": "Tiempo relativo de sesión (s)",
+    "compare_tables_title": "📊 Comparativa Completa de Tablas (Log A vs. Log B)",
+    "kpi_active_dur": "Duración Activa (s)",
+    "kpi_coolant": "Refrigerante Máx",
+    "kpi_hbat_temp": "Batería 48V Temp Máx",
+    "kpi_ltft_mean": "LTFT Media",
+    "kpi_stft_mean": "STFT Media",
+    "global_kpis_title": "##### Resumen de KPIs Globales",
+    "col_indicator": "Indicador",
+    "col_unit": "Unidad",
+    "col_diff_ba": "Diferencia (B - A)",
+    "channel_comp_title": "##### Comparativa Detallada por Canal",
+    "table_scope_label": "Canales a mostrar en la tabla comparativa",
+    "scope_all": "Todos los canales mapeados (Tabla completa)",
+    "scope_selected": "Solo canales seleccionados en las gráficas",
+    "col_channel": "Canal",
+    "col_min_a": "Mín [A]",
+    "col_min_b": "Mín [B]",
+    "col_mean_a": "Media [A]",
+    "col_mean_b": "Media [B]",
+    "col_delta_mean": "Δ Media (B - A)",
+    "col_max_a": "Máx [A]",
+    "col_max_b": "Máx [B]",
+    "col_delta_max": "Δ Máx (B - A)"
+  },
+  "tab2": {
+    "no_pulls": "No se detectaron aceleraciones sostenidas (pulls) en los logs seleccionados.",
+    "kpi_table_title": "Tabla Comparativa de KPIs por Aceleración",
+    "col_source": "Origen",
+    "col_event": "Evento",
+    "col_start": "Inicio (s)",
+    "col_duration": "Duración (s)",
+    "col_speed_start": "Vel. Inicial (km/h)",
+    "col_speed_end": "Vel. Final (km/h)",
+    "col_80_120": "80-120 km/h (s)",
+    "col_rpm_peak": "RPM Pico",
+    "col_boost_peak": "Boost Pico (bar)",
+    "col_spool_90": "Spool 90% (s)",
+    "col_mhev_peak": "Asist. 48V Pico (kW)",
+    "col_knock_max": "Knock Máx (°)",
+    "col_iat_max": "IAT Máx (°C)",
+    "overlay_title": "Superposición Temporal Alineada en t = 0.0 s",
+    "select_pulls": "Selecciona los pulls a superponer (puedes mezclar Log A y Log B)",
+    "x_axis_rel": "Tiempo relativo al inicio del pull (s) [t=0: pisotón]",
+    "no_compat_channels": "No hay canales compatibles para superponer en los pulls seleccionados."
+  },
+  "tab3": {
+    "evidence_label": "Evidencia",
+    "recommendation_label": "Recomendación",
+    "subsystems_title": "Diagnóstico Automático por Subsistemas",
+    "compare_diag_title": "Diagnóstico Comparado (Log A vs. Log B)",
+    "audit_single_title": "Auditoría de Frecuencia Real de Muestreo (Log A)",
+    "audit_compare_title": "Auditoría Comparativa de Sensores (Log A vs. Log B)",
+    "col_canonical": "Canal Canónico",
+    "col_raw_pid": "PID Original Car Scanner",
+    "col_category": "Categoría",
+    "col_samples": "Muestras",
+    "col_fs_real": "Fs Real (Hz)",
+    "col_max_gap": "Gap Máx (s)",
+    "col_min": "Mín",
+    "col_mean": "Media",
+    "col_max": "Máx",
+    "col_samples_a": "Muestras [A]",
+    "col_samples_b": "Muestras [B]",
+    "col_fs_a": "Fs Real [A] (Hz)",
+    "col_fs_b": "Fs Real [B] (Hz)",
+    "col_raw_mean_a": "Media Cruda [A]",
+    "col_raw_mean_b": "Media Cruda [B]"
+  },
+  "tab4": {
+    "title": "📄 Exportar Informe PDF Personalizado",
+    "subtitle": "Marca exactamente qué secciones y gráficas quieres incluir en el informe. Cada PDF generado queda registrado automáticamente en el historial.",
+    "inc_summary": "Portada y resumen de sesión",
+    "inc_kpis": "Tabla de KPIs clave",
+    "inc_findings": "Diagnóstico y hallazgos",
+    "inc_pulls": "Pulls / aceleraciones detectadas",
+    "inc_regens": "Regeneraciones",
+    "inc_stats": "Tabla estadística completa de canales",
+    "chart_groups_label": "Bloques de gráficas a incluir",
+    "custom_channels_label": "Gráficas individuales extra (opcional)",
+    "btn_generate": "Generar informe PDF",
+    "file_prefix_compare": "HIMF_comparativa",
+    "file_prefix_single": "HIMF_informe",
+    "spinner": "Generando gráficas, informe PDF y registrando en base de datos...",
+    "saved_success": "Informe guardado en **{path}** y registrado en el historial.",
+    "btn_download": "⬇️ Descargar Informe PDF"
+  },
+  "tab5": {
+    "drift_title": "🔍 Vigilancia Automática de Variaciones (Muestra Actual vs. Histórico)",
+    "sample_singular": "muestra más",
+    "sample_plural": "muestras más",
+    "calibrating_info": "📊 **Calibrando línea base histórica ({count}/{total} muestras registradas para este vehículo).** Se necesitan al menos **{min_base} sesiones previas** para calcular una mediana fiable sin comparativas confusas. Añade **{missing} {sample_word}** para activar la vigilancia automática.",
+    "not_enough_channel_data": "ℹ️ Aún no hay suficientes muestras válidas por canal para comparar contra el histórico.",
+    "drift_all_ok": "✅ **Todos los parámetros vigilados están dentro de tu tendencia histórica.** No se observan desviaciones anómalas respecto a sesiones anteriores.",
+    "drift_alert_card": "**{label}** (`{metric_type}`): **{current:.3f} {unit}** vs. mediana histórica **{baseline:.3f} {unit}** (Δ historial: **{delta_base:+.3f} {unit}** | Δ log anterior: **{delta_prev:+.3f} {unit}**)\n\n*{message}*",
+    "history_chart_title": "📈 Evolución Histórica por Sensor (Todas las Muestras)",
+    "select_hist_channel": "Selecciona canal para ver su tendencia entre sesiones",
+    "trace_mean": "Media de sesión",
+    "trace_max": "Máximo de sesión",
+    "hist_fig_title": "Tendencia histórica: {channel}",
+    "hist_x_axis": "Muestra en Base de Datos (orden cronológico)",
+    "sessions_title": "🗄️ Registro de Muestras Guardadas en Base de Datos",
+    "sessions_caption": "Puedes seleccionar cualquiera de estas muestras directamente desde el menú lateral (**🗄️ Historial Base de Datos**) para cargarla en Log A o Log B.",
+    "btn_import_all": "📥 Importar todos los CSV de data/raw a la BD",
+    "btn_import_help": "Escanea data/raw/ y registra de golpe todos los logs que aún no estén en la base de datos.",
+    "import_no_csvs": "No se encontraron archivos CSV en la carpeta data/raw/.",
+    "import_all_present": "Todos los archivos de data/raw/ ({count} CSV) ya estaban registrados en la base de datos.",
+    "import_start": "Iniciando importación masiva...",
+    "import_progress": "Procesando ({idx}/{total}): {name}...",
+    "import_done": "Importación finalizada.",
+    "import_partial": "Importadas {ok} muestras nuevas. Fallaron {failed}: {details}",
+    "import_skipped_extra": " ({skipped} ya estaban registradas)",
+    "import_success": "✅ Se han importado {ok} muestras nuevas a la base de datos{extra}.",
+    "col_file": "Archivo",
+    "col_vehicle": "Vehículo",
+    "col_created_at": "Fecha Registro",
+    "col_last_opened": "Última Apertura",
+    "col_duration_min": "Duración (min)",
+    "col_pulls": "Pulls",
+    "col_pdfs": "PDFs Impresos",
+    "col_notes": "Notas",
+    "note_input_label": "Etiqueta / Nota para la muestra actual (#{id} - {file})",
+    "note_placeholder": "Ej: Gasolina 98, tras cambio bujías, ruta autovía...",
+    "btn_save_note": "Guardar nota",
+    "note_saved": "Nota guardada.",
+    "del_expander": "🗑️ Eliminar una muestra del historial",
+    "del_select": "Selecciona muestra a borrar",
+    "btn_delete": "Eliminar definitivamente de la BD",
+    "del_done": "Muestra eliminada de la base de datos.",
+    "reports_title": "🖨️ Historial de Informes PDF Impresos / Generados",
+    "reports_scope_label": "Mostrar informes de:",
+    "reports_scope_all": "Todas las muestras",
+    "reports_scope_current": "Solo muestra actual (#{id})",
+    "no_reports": "Todavía no se ha generado ningún informe PDF. Cuando lo generes en la pestaña **📄 Informe PDF**, quedará registrado aquí.",
+    "none_label": "Ninguna",
+    "report_detail": "Secciones: {sections} | Gráficas: {groups}",
+    "col_pdf_id": "ID PDF",
+    "col_gen_date": "Fecha Generación",
+    "col_type": "Tipo",
+    "col_sessions": "Muestra(s)",
+    "col_pdf_file": "Archivo PDF",
+    "col_printed_content": "Contenido Impreso"
+  },
+  "tab6": {
+    "guide_title": "📱 Guía Rápida: Cómo exportar tus logs desde Car Scanner",
+    "guide_steps": "1. **Selecciona el perfil correcto en Car Scanner:** Entra en **Configuración → Perfil de conexión** y elige el perfil de **Ford** correspondiente a tu modelo (Focus, Puma, Fiesta, Kuga o Ford OBD-II) para leer también los sensores extendidos de turbo, batería 48V, picado y temperatura de aceite.\n2. **Graba tu recorrido o lanzadas:** Conecta tu adaptador OBD-II (ELM327 / vLinker / OBDLink), pulsa **Conectar** y conduce con normalidad. Car Scanner guarda el registro automáticamente mientras está conectado.\n3. **Exporta en formato CSV:** Ve a **Grabación de datos** en el menú principal de Car Scanner → entra en la sesión grabada → pulsa **Exportar** y elige **CSV** (da igual si usa punto y coma `;` o coma `,`, el analizador lo detecta solo).\n4. **Cárgalo aquí:** Pasa el archivo `.csv` al ordenador y súbelo desde el panel izquierdo (**Subir archivo CSV**) o guárdalo en la carpeta `data/raw/` para importarlo al historial.",
+    "ref_title": "🧭 Tablas de Referencia Rápida por Motorización",
+    "ref_caption": "Valores orientativos en condiciones normales de funcionamiento (motor a temperatura de servicio).",
+    "ref_tab_mhev": "⚡ 1.0 EcoBoost MHEV (48V)",
+    "ref_tab_eco": "🔥 1.0 EcoBoost (Gasolina)",
+    "ref_tab_diesel": "🛢️ Diésel (EcoBlue / TDCi)",
+    "ref_table_mhev": "| Parámetro | Canal en la App | Rango Habitual | Cuándo vigilar |\n| :--- | :--- | :--- | :--- |\n| **Ajuste combustible largo plazo** | `ltft_b1_pct` | `-5 %` a `+5 %` | Por encima de `±8 %` (posible toma de aire, MAF/MAP sucio o combustible). |\n| **Retraso por picado (Knock)** | `knock_retard_deg` | `0.0°` (picos de `1°–3°` en carga) | Valores mayores a `4°` sostenidos (revisar bujías, octanaje o IAT muy alta). |\n| **Soplado de turbo (relativo)** | `boost_bar` | `0.95` a `1.55 bar` (según 125/155 CV) | Picos superiores a `1.65 bar` o falta notable de presión en plena carga. |\n| **Temp. batería híbrida 48V** | `hbat_temp_c` | `20 °C` a `42 °C` | A partir de `45 °C` en uso intenso o verano (el sistema recorta asistencia). |\n| **Desbalanceo celdas 48V** | `hbat_cell_delta_v` | `< 0.020 V` (`20 mV`) | Diferencias superiores a `0.030 V` entre celdas bajo carga o regeneración. |\n| **Asistencia / Regeneración 48V** | `mhev_assist_kw` | Asist. hasta `+11.5 kW` / Regen `-12 kW` | Ausencia total de asistencia/regeneración con batería cargada y motor caliente. |\n| **Temperatura de aceite** | `oil_temp_c` | `90 °C` a `112 °C` | Superar `120 °C` en tramo exige dejar enfriar al ralentí antes de parar. |\n| **Temperatura refrigerante** | `coolant_temp_c` | `88 °C` a `104 °C` | Subidas sostenidas por encima de `108 °C`. |",
+    "ref_table_eco": "| Parámetro | Canal en la App | Rango Habitual | Cuándo vigilar |\n| :--- | :--- | :--- | :--- |\n| **Ajuste combustible largo plazo** | `ltft_b1_pct` | `-5 %` a `+5 %` | Por encima de `±8 %` (fuga en admisión, válvula PCV o sensor MAF/MAP). |\n| **Ajuste combustible corto plazo** | `stft_b1_pct` | `-6 %` a `+6 %` | Oscilaciones bruscas superiores a `±12 %` en carga estable. |\n| **Retraso por picado (Knock)** | `knock_retard_deg` | `0.0°` (picos puntuales de `1°–3°`) | Más de `4°` sostenidos acelerando a fondo (bujías gastadas o gasolina 95 con calor). |\n| **Soplado de turbo (relativo)** | `boost_bar` | `0.90` a `1.45 bar` (100/125/140 CV) | Pérdida de presión respecto a tu histórico (manguitos o solenoide wastegate). |\n| **Presión rampa inyección (GDI)** | `rail_pressure_bar` | `35` a `150 bar` (ralentí → carga) | Caídas bruscas de presión en plena aceleración a altas RPM. |\n| **Temperatura admisión (IAT)** | `iat_c` | `+5 °C` a `+20 °C` sobre ambiente | Por encima de `55–60 °C` (pérdida de rendimiento y mayor tendencia al picado). |\n| **Temperatura de aceite** | `oil_temp_c` | `90 °C` a `112 °C` | Superar `120 °C` en conducción exigente. |\n| **Temperatura refrigerante** | `coolant_temp_c` | `88 °C` a `104 °C` | Subidas por encima de `108 °C` (vigilar termostato o bomba de agua). |",
+    "ref_table_diesel": "| Parámetro | Canal en la App | Rango Habitual | Cuándo vigilar |\n| :--- | :--- | :--- | :--- |\n| **Soplado de turbo (relativo)** | `boost_bar` | `1.15` a `1.65 bar` en carga | Sobrepresión sostenida `> 1.80 bar` (geometría atascada) o falta de carga (fuga/EGR). |\n| **Presión rampa Common-Rail** | `rail_pressure_bar` | `250–320 bar` (ralentí) / `1.600–2.000 bar` (carga) | Desviaciones fuertes respecto a la presión demandada o caídas en aceleración. |\n| **Flujo de aire (MAF)** | `maf_gs` | `8–14 g/s` (ralentí) / `90–150 g/s` (carga) | Lecturas anormalmente bajas a plena carga (caudalímetro sucio o fuga intercooler). |\n| **Temp. gases escape (EGT / DPF)** | `egt_b1s1_c` | `200 °C` a `450 °C` (`550–650 °C` en regen.) | Superar `700 °C` sostenidos o regeneraciones demasiado frecuentes cada pocos km. |\n| **Temperatura admisión (IAT)** | `iat_c` | `+5 °C` a `+22 °C` sobre ambiente | Por encima de `60 °C` (intercooler saturado o conductos obstruidos). |\n| **Temperatura de aceite** | `oil_temp_c` | `90 °C` a `115 °C` | Superar `122 °C` (vigilar nivel de aceite por posible dilución de gasóleo en regeneraciones). |\n| **Temperatura refrigerante** | `coolant_temp_c` | `85 °C` a `102 °C` | No alcanzar `80 °C` en carretera (termostato abierto) o superar `106 °C`. |\n| **Voltaje batería 12V** | `ecu_voltage_v` | `12.4 V` a `14.8 V` | Caídas por debajo de `11.8 V` en arranque o carga inferior a `13.2 V` en marcha. |",
+    "support_title": "☕ Apoya el Proyecto",
+    "support_body": "Herramienta **gratuita** creada por y para aficionados al motor y dueños de Ford EcoBoost / MHEV. Si te ha servido para revisar tus lanzadas, vigilar la batería de 48V o ahorrarte una visita al taller, puedes invitarme a un café o a un par de litros de 98:",
+    "btn_kofi": "☕ Invítame a un café (Ko-fi)",
+    "btn_paypal": "💳 Apoyo directo (PayPal)",
+    "support_config_info": "🔗 Edita `KOFI_URL` o `PAYPAL_URL` al inicio de `app.py` para activar los botones de donación.",
+    "feedback_title": "💬 Sugerencias y Reporte de Errores",
+    "feedback_body": "¿Has encontrado algún fallo al cargar tu CSV, quieres pedir soporte para otro motor Ford o se te ocurre alguna mejora? Cuéntamelo directamente:",
+    "btn_feedback": "🐛 Enviar sugerencia o reportar error",
+    "mailto_subject": "Sugerencia / Error HIMF ({version})",
+    "btn_email": "✉️ Enviar por correo electrónico",
+    "feedback_config_info": "🔗 Edita `FEEDBACK_URL` o `SUPPORT_EMAIL` al inicio de `app.py` para activar el botón de contacto.",
+    "diag_expander": "🛠️ Copiar datos técnicos (útil si reportas un fallo)",
+    "no_log_errors": "Sin errores registrados en server.log.",
+    "diag_info": "App: HIMF - How Is My Ford ({version})\nSistema: {platform} | Python: {py_ver}\nÚltimas líneas de log:\n{log}"
+  },
+  "db": {
+    "status_critical": "🔴 Variación Crítica",
+    "status_warning": "🟡 Vigilar Desviación",
+    "status_ok": "🟢 Normal",
+    "col_indicator": "Indicador",
+    "col_metric": "Métrica",
+    "col_unit": "Unidad",
+    "col_current": "Actual",
+    "col_prev_log": "Log Anterior",
+    "col_baseline_median": "Mediana Histórica",
+    "col_delta_history": "Δ vs Historial",
+    "col_hist_samples": "Muestras Hist.",
+    "col_status": "Estado",
+    "boost_crit_high": "Sobrepresión de turbo detectada ({val:.2f} bar supera el límite máximo de referencia de {limit:.2f} bar).",
+    "boost_warn_high": "Pico de turbo elevado ({val:.2f} bar supera el techo habitual de {limit:.2f} bar para esta motorización).",
+    "boost_crit_low": "Pérdida importante de soplado respecto a tu mediana histórica (revisar manguitos de admisión, válvula de descarga o recorte electrónico).",
+    "boost_warn_low": "Soplado máximo por debajo de tu referencia habitual (posible fuga en admisión o menor demanda de par).",
+    "report_type_single": "Log Único",
+    "report_type_compare": "Comparativa A vs B",
+    "rules": {
+      "ltft_b1_pct": {
+        "label": "LTFT (Ajuste Combustible Largo Plazo)",
+        "advice": "Desplazamiento notable respecto a tu mezcla habitual (posible entrada de aire, sensor MAF/MAP sucio o cambio de octanaje)."
+      },
+      "stft_b1_pct": {
+        "label": "STFT (Ajuste Combustible Corto Plazo)",
+        "advice": "Corrección rápida de inyección fuera de tu tendencia normal."
+      },
+      "hbat_cell_delta_v": {
+        "label": "Desbalanceo Máx. Celdas 48V",
+        "advice": "La diferencia de voltaje entre celdas de la batería MHEV ha aumentado frente a sesiones anteriores."
+      },
+      "hbat_temp_c": {
+        "label": "Temperatura Máx. Batería 48V",
+        "advice": "Temperatura pico de la batería híbrida significativamente superior a tu referencia habitual."
+      },
+      "oil_temp_c": {
+        "label": "Temperatura Máx. Aceite",
+        "advice": "Pico térmico de aceite por encima de tu histórico (revisar nivel/estado de aceite si el trayecto fue similar)."
+      },
+      "coolant_temp_c": {
+        "label": "Temperatura Máx. Refrigerante",
+        "advice": "Temperatura de refrigerante superior a tu referencia habitual (vigilar termostato o electroventilador)."
+      },
+      "iat_c": {
+        "label": "Temperatura Máx. Admisión (IAT)",
+        "advice": "Aire de admisión bastante más caliente que tu media histórica (calor ambiente, atascos o pérdida de eficiencia en intercooler)."
+      },
+      "boost_bar": {
+        "label": "Presión Pico de Turbo",
+        "advice": "Soplado máximo fuera del rango esperado para esta motorización."
+      },
+      "knock_retard_deg": {
+        "label": "Retraso Máx. por Picado (Knock)",
+        "advice": "Incremento apreciable de corrección por picado frente a tu histórico (revisar calidad de combustible, bujías o IAT alta)."
+      },
+      "ecu_voltage_v": {
+        "label": "Voltaje Mínimo Red 12V",
+        "advice": "Caída de tensión más pronunciada en la batería auxiliar de 12V respecto a registros previos."
+      },
+      "rail_pressure_bar": {
+        "label": "Presión Máx. Rampa Combustible",
+        "advice": "Variación notable en la presión máxima de inyección respecto a tu histórico."
+      }
+    }
+  },
+  "diag": {
+    "summary": "{ok} comprobaciones OK, {warn} avisos, {crit} críticos.",
+    "tendency_lean": "mezcla pobre / entrada de aire",
+    "tendency_rich": "mezcla rica",
+    "MHEV_THERMAL_LIMIT": {
+      "title": "Límite térmico alcanzado en batería 48V",
+      "detail": "Máxima de {t_max:.1f} °C (media {t_mean:.1f} °C). El sistema puede recortar asistencia eléctrica BISG."
+    },
+    "MHEV_TEMP_ELEVATED": {
+      "title": "Temperatura elevada en batería 48V",
+      "detail": "Máxima de {t_max:.1f} °C (umbral aviso {warn:.0f} °C)."
+    },
+    "MHEV_TEMP_OK": {
+      "title": "Temperatura de batería 48V óptima",
+      "detail": "Rango {t_min:.1f}–{t_max:.1f} °C (media {t_mean:.1f} °C)."
+    },
+    "MHEV_CELL_IMBALANCE": {
+      "title": "Desbalanceo elevado entre módulos 48V",
+      "detail": "Diferencia máxima de {d_max_mv:.0f} mV (mediana {d_med_mv:.0f} mV)."
+    },
+    "MHEV_CELLS_BALANCED": {
+      "title": "Celdas de batería 48V equilibradas",
+      "detail": "Desbalanceo máximo {d_max_mv:.0f} mV (mediana {d_med_mv:.0f} mV)."
+    },
+    "MHEV_POWER_FLOW": {
+      "title": "Flujo de potencia BISG 48V activo",
+      "detail": "Asistencia máx: {assist:.2f} kW | Regeneración máx: {regen:.2f} kW."
+    },
+    "BATTERY_12V_LOW": {
+      "title": "Caída de tensión en red auxiliar 12V",
+      "detail": "Mínima registrada de {v_min:.2f} V (media {v_mean:.2f} V)."
+    },
+    "BATTERY_12V_OK": {
+      "title": "Red auxiliar 12V estable",
+      "detail": "Rango {v_min:.2f}–{v_max:.2f} V (media {v_mean:.2f} V)."
+    },
+    "FUEL_TRIM_WARNING": {
+      "title": "Ajuste de combustible a largo plazo (LTFT) elevado",
+      "detail": "LTFT media {ltft_mean:+.2f}% / mediana {ltft_med:+.2f}% (posible {tendency})."
+    },
+    "FUEL_TRIM_OK": {
+      "title": "Ajuste estequiométrico de combustible correcto",
+      "detail": "LTFT media {ltft_mean:+.2f}% (rango {ltft_min:+.2f}% a {ltft_max:+.2f}%)."
+    },
+    "KNOCK_RETARD_HIGH": {
+      "title": "Retraso de encendido por picado elevado",
+      "detail": "Pico de {kr_max:.2f}° (media {kr_mean:.3f}°)."
+    },
+    "KNOCK_RETARD_OK": {
+      "title": "Encendido limpio sin detonación sostenida",
+      "detail": "Pico aislado {kr_max:.2f}° | Media {kr_mean:.3f}°."
+    },
+    "OIL_TEMP_HIGH": {
+      "title": "Temperatura de aceite elevada",
+      "detail": "Máxima de {o_max:.1f} °C (umbral {warn:.0f} °C)."
+    },
+    "OIL_TEMP_OK": {
+      "title": "Temperatura de aceite en rango óptimo",
+      "detail": "Rango {o_min:.1f}–{o_max:.1f} °C (media {o_mean:.1f} °C)."
+    },
+    "COOLANT_TEMP_HIGH": {
+      "title": "Temperatura de refrigerante elevada",
+      "detail": "Máxima de {c_max:.1f} °C (umbral {warn:.0f} °C)."
+    },
+    "COOLANT_TEMP_OK": {
+      "title": "Refrigeración del motor estable",
+      "detail": "Rango {c_min:.1f}–{c_max:.1f} °C (media {c_mean:.1f} °C)."
+    },
+    "TURBO_BOOST_SUMMARY": {
+      "title": "Presión de sobrealimentación registrada",
+      "detail": "Soplado máximo {b_max:.2f} bar | Vacío mínimo {b_min:.2f} bar."
+    },
+    "FUEL_RAIL_SUMMARY": {
+      "title": "Presión de rampa de combustible",
+      "detail": "Rango {rp_min:.1f}–{rp_max:.1f} bar (media {rp_mean:.1f} bar)."
+    },
+    "DPF_SOOT": {
+      "title": "Saturación de hollín DPF",
+      "detail": "Carga máxima de hollín: {s_max:.1f}%."
+    }
+  },
+  "pdf": {
+    "default_vehicle": "Vehículo OBD-II",
+    "default_finding_title": "Hallazgo",
+    "axis_time_s": "Tiempo (s)",
+    "axis_samples": "Muestras",
+    "footer_page": "HIMF - How Is My Ford  |  Página {page}",
+    "no_findings": "No se detectaron alertas ni anomalías en esta sesión.",
+    "title_compare": "HIMF - Informe Comparativo de Telemetría (A vs. B)",
+    "title_single": "HIMF - Informe Completo de Telemetría",
+    "vehicle_label": "Vehículo: {vehicle}",
+    "source_file_label": "Archivo origen: {file}",
+    "summary_meta_single": "Duración: {dur_min:.1f} min ({dur_s:.0f} s)  |  Frecuencia: {fs} Hz  |  Canales: {channels}",
+    "summary_log_a": "Log A (Referencia): {file}  |  Duración: {dur_min:.1f} min ({dur_s:.0f} s)",
+    "summary_log_b": "Log B (Comparado):  {file}  |  Duración: {dur_min:.1f} min ({dur_s:.0f} s)",
+    "date_fmt": "%d/%m/%Y %H:%M",
+    "generated_label": "Generado: {date}",
+    "kpi_bat12_min": "Batería 12V Mín",
+    "kpis_single_title": "Resumen de KPIs Clave",
+    "kpis_compare_title": "Comparativa de KPIs Clave (Log A vs. Log B)",
+    "findings_single_title": "Diagnóstico Automático ({count} hallazgos)",
+    "findings_log_a_title": "Diagnóstico Log A ({count} hallazgos)",
+    "findings_log_b_title": "Diagnóstico Log B ({count} hallazgos)",
+    "pulls_title": "Aceleraciones / Pulls Detectados ({count})",
+    "pull_col_log": "Log",
+    "pull_col_pull": "Pull",
+    "pull_col_window": "Tramo (s)",
+    "pull_col_dur": "Dur.",
+    "pull_col_speed": "Vel. (km/h)",
+    "pull_col_rpm_peak": "RPM Pico",
+    "pull_col_boost": "Boost",
+    "pull_col_spool": "Spool",
+    "pull_col_spool_90": "Spool 90%",
+    "pull_col_knock": "Knock",
+    "pull_col_iat": "IAT",
+    "pull_col_iat_max": "IAT Máx",
+    "regens_title": "Regeneraciones Detectadas ({count})",
+    "regen_event": "Evento #{idx}: {regen}",
+    "charts_section_title": "Gráficas de Telemetría por Sistema (Log A)",
+    "custom_charts_title": "Gráficas de Canales Seleccionados",
+    "custom_chart_title": "Canal: {channel}",
+    "stats_single_title": "Estadísticas Completas por Canal",
+    "stats_compare_title": "Tabla Comparativa Completa de Canales (Log A vs. Log B)",
+    "col_median": "Mediana",
+    "col_med_a": "Med [A]",
+    "col_med_b": "Med [B]",
+    "col_dmed": "Δ Med",
+    "col_max_a": "Máx [A]",
+    "col_max_b": "Máx [B]",
+    "col_dmax": "Δ Máx",
+    "groups": {
+      "engine_perf": "Motor y Rendimiento",
+      "turbo_intake": "Turbo y Admisión",
+      "thermal": "Gestión Térmica",
+      "fuel_ignition": "Combustible y Encendido",
+      "mhev_48v": "Sistema MHEV 48V",
+      "electrical_12v": "Sistema Eléctrico 12V",
+      "vehicle_speed": "Velocidad del Vehículo"
+    }
+  }
+}

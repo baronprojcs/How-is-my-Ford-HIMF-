@@ -25,7 +25,12 @@ from telemetry_core.event_detector import EventDetector
 from telemetry_core.ingestor import CarScannerIngestor
 from telemetry_core.pdf_report import build_telemetry_pdf, get_available_chart_groups
 from telemetry_core.profile_loader import VehicleProfile
-
+from telemetry_core.i18n import detect_system_lang, t
+from telemetry_core.pdf_report import (
+    build_telemetry_pdf,
+    get_available_chart_groups,
+    get_chart_group_label,
+)
 
 st.set_page_config(
     page_title="HIMF - How Is My Ford",
@@ -52,6 +57,7 @@ def load_and_process_csv(
     profile_path: str | None,
     target_hz: float,
     max_gap_s: float,
+    lang: str = "en",
 ):
     with tempfile.NamedTemporaryFile(delete=False, suffix=".csv") as tmp:
         tmp.write(file_bytes)
@@ -70,11 +76,10 @@ def load_and_process_csv(
     pulls = detector.detect_acceleration_pulls(session)
     regens = detector.detect_mhev_regen_events(session, min_regen_kw=4.5)
 
-    diag_engine = TelemetryDiagnosticsEngine()
-    findings = diag_engine.analyze(session)
+    diag_engine = TelemetryDiagnosticsEngine(lang=lang)
+    findings = diag_engine.analyze(session, lang=lang)
 
     return session, pulls, regens, findings
-
 
 def get_active_duration_s(session) -> float:
     data_cols = [c for c in session.df_resampled.columns if c != "abs_seconds"]
@@ -107,125 +112,76 @@ def apply_dsp_smoothing(series: pd.Series, method: str, window: int) -> pd.Serie
     return s
 
 
-def render_quick_guide_and_support() -> None:
-    st.subheader("📱 Guía Rápida: Cómo exportar tus logs desde Car Scanner")
-    st.markdown(
-        """
-1. **Selecciona el perfil correcto en Car Scanner:** Entra en **Configuración → Perfil de conexión** y elige el perfil de **Ford** correspondiente a tu modelo (Focus, Puma, Fiesta, Kuga o Ford OBD-II) para leer también los sensores extendidos de turbo, batería 48V, picado y temperatura de aceite.
-2. **Graba tu recorrido o lanzadas:** Conecta tu adaptador OBD-II (ELM327 / vLinker / OBDLink), pulsa **Conectar** y conduce con normalidad. Car Scanner guarda el registro automáticamente mientras está conectado.
-3. **Exporta en formato CSV:** Ve a **Grabación de datos** en el menú principal de Car Scanner → entra en la sesión grabada → pulsa **Exportar** y elige **CSV** (da igual si usa punto y coma `;` o coma `,`, el analizador lo detecta solo).
-4. **Cárgalo aquí:** Pasa el archivo `.csv` al ordenador y súbelo desde el panel izquierdo (**Subir archivo CSV**) o guárdalo en la carpeta `data/raw/` para importarlo al historial.
-        """
-    )
+def render_quick_guide_and_support(lang: str = "en") -> None:
+    st.subheader(t("tab6.guide_title", lang))
+    st.markdown(t("tab6.guide_steps", lang))
 
     st.markdown("---")
-    st.subheader("🧭 Tablas de Referencia Rápida por Motorización")
-    st.caption("Valores orientativos en condiciones normales de funcionamiento (motor a temperatura de servicio).")
+    st.subheader(t("tab6.ref_title", lang))
+    st.caption(t("tab6.ref_caption", lang))
 
     ref_tab_mhev, ref_tab_eco, ref_tab_diesel = st.tabs([
-        "⚡ 1.0 EcoBoost MHEV (48V)",
-        "🔥 1.0 EcoBoost (Gasolina)",
-        "🛢️ Diésel (EcoBlue / TDCi)",
+        t("tab6.ref_tab_mhev", lang),
+        t("tab6.ref_tab_eco", lang),
+        t("tab6.ref_tab_diesel", lang),
     ])
 
     with ref_tab_mhev:
-        st.markdown(
-            """
-| Parámetro | Canal en la App | Rango Habitual | Cuándo vigilar |
-| :--- | :--- | :--- | :--- |
-| **Ajuste combustible largo plazo** | `ltft_b1_pct` | `-5 %` a `+5 %` | Por encima de `±8 %` (posible toma de aire, MAF/MAP sucio o combustible). |
-| **Retraso por picado (Knock)** | `knock_retard_deg` | `0.0°` (picos de `1°–3°` en carga) | Valores mayores a `4°` sostenidos (revisar bujías, octanaje o IAT muy alta). |
-| **Soplado de turbo (relativo)** | `boost_bar` | `0.95` a `1.55 bar` (según 125/155 CV) | Picos superiores a `1.65 bar` o falta notable de presión en plena carga. |
-| **Temp. batería híbrida 48V** | `hbat_temp_c` | `20 °C` a `42 °C` | A partir de `45 °C` en uso intenso o verano (el sistema recorta asistencia). |
-| **Desbalanceo celdas 48V** | `hbat_cell_delta_v` | `< 0.020 V` (`20 mV`) | Diferencias superiores a `0.030 V` entre celdas bajo carga o regeneración. |
-| **Asistencia / Regeneración 48V** | `mhev_assist_kw` | Asist. hasta `+11.5 kW` / Regen `-12 kW` | Ausencia total de asistencia/regeneración con batería cargada y motor caliente. |
-| **Temperatura de aceite** | `oil_temp_c` | `90 °C` a `112 °C` | Superar `120 °C` en tramo exige dejar enfriar al ralentí antes de parar. |
-| **Temperatura refrigerante** | `coolant_temp_c` | `88 °C` a `104 °C` | Subidas sostenidas por encima de `108 °C`. |
-            """
-        )
+        st.markdown(t("tab6.ref_table_mhev", lang))
 
     with ref_tab_eco:
-        st.markdown(
-            """
-| Parámetro | Canal en la App | Rango Habitual | Cuándo vigilar |
-| :--- | :--- | :--- | :--- |
-| **Ajuste combustible largo plazo** | `ltft_b1_pct` | `-5 %` a `+5 %` | Por encima de `±8 %` (fuga en admisión, válvula PCV o sensor MAF/MAP). |
-| **Ajuste combustible corto plazo** | `stft_b1_pct` | `-6 %` a `+6 %` | Oscilaciones bruscas superiores a `±12 %` en carga estable. |
-| **Retraso por picado (Knock)** | `knock_retard_deg` | `0.0°` (picos puntuales de `1°–3°`) | Más de `4°` sostenidos acelerando a fondo (bujías gastadas o gasolina 95 con calor). |
-| **Soplado de turbo (relativo)** | `boost_bar` | `0.90` a `1.45 bar` (100/125/140 CV) | Pérdida de presión respecto a tu histórico (manguitos o solenoide wastegate). |
-| **Presión rampa inyección (GDI)** | `rail_pressure_bar` | `35` a `150 bar` (ralentí → carga) | Caídas bruscas de presión en plena aceleración a altas RPM. |
-| **Temperatura admisión (IAT)** | `iat_c` | `+5 °C` a `+20 °C` sobre ambiente | Por encima de `55–60 °C` (pérdida de rendimiento y mayor tendencia al picado). |
-| **Temperatura de aceite** | `oil_temp_c` | `90 °C` a `112 °C` | Superar `120 °C` en conducción exigente. |
-| **Temperatura refrigerante** | `coolant_temp_c` | `88 °C` a `104 °C` | Subidas por encima de `108 °C` (vigilar termostato o bomba de agua). |
-            """
-        )
+        st.markdown(t("tab6.ref_table_eco", lang))
 
     with ref_tab_diesel:
-        st.markdown(
-            """
-| Parámetro | Canal en la App | Rango Habitual | Cuándo vigilar |
-| :--- | :--- | :--- | :--- |
-| **Soplado de turbo (relativo)** | `boost_bar` | `1.15` a `1.65 bar` en carga | Sobrepresión sostenida `> 1.80 bar` (geometría atascada) o falta de carga (fuga/EGR). |
-| **Presión rampa Common-Rail** | `rail_pressure_bar` | `250–320 bar` (ralentí) / `1.600–2.000 bar` (carga) | Desviaciones fuertes respecto a la presión demandada o caídas en aceleración. |
-| **Flujo de aire (MAF)** | `maf_gs` | `8–14 g/s` (ralentí) / `90–150 g/s` (carga) | Lecturas anormalmente bajas a plena carga (caudalímetro sucio o fuga intercooler). |
-| **Temp. gases escape (EGT / DPF)** | `egt_b1s1_c` | `200 °C` a `450 °C` (`550–650 °C` en regen.) | Superar `700 °C` sostenidos o regeneraciones demasiado frecuentes cada pocos km. |
-| **Temperatura admisión (IAT)** | `iat_c` | `+5 °C` a `+22 °C` sobre ambiente | Por encima de `60 °C` (intercooler saturado o conductos obstruidos). |
-| **Temperatura de aceite** | `oil_temp_c` | `90 °C` a `115 °C` | Superar `122 °C` (vigilar nivel de aceite por posible dilución de gasóleo en regeneraciones). |
-| **Temperatura refrigerante** | `coolant_temp_c` | `85 °C` a `102 °C` | No alcanzar `80 °C` en carretera (termostato abierto) o superar `106 °C`. |
-| **Voltaje batería 12V** | `ecu_voltage_v` | `12.4 V` a `14.8 V` | Caídas por debajo de `11.8 V` en arranque o carga inferior a `13.2 V` en marcha. |
-            """
-        )
+        st.markdown(t("tab6.ref_table_diesel", lang))
 
     st.markdown("---")
     col_sup, col_fb = st.columns(2)
 
     with col_sup:
-        st.subheader("☕ Apoya el Proyecto")
-        st.markdown(
-            "Herramienta **gratuita** creada por y para aficionados al motor y dueños de Ford EcoBoost / MHEV. "
-            "Si te ha servido para revisar tus lanzadas, vigilar la batería de 48V o ahorrarte una visita al taller, "
-            "puedes invitarme a un café o a un par de litros de 98:"
-        )
+        st.subheader(t("tab6.support_title", lang))
+        st.markdown(t("tab6.support_body", lang))
 
         has_kofi = bool(KOFI_URL.strip()) and "TU_USUARIO" not in KOFI_URL
         has_paypal = bool(PAYPAL_URL.strip()) and "TU_USUARIO" not in PAYPAL_URL
 
         if has_kofi:
-            st.link_button("☕ Invítame a un café (Ko-fi)", KOFI_URL.strip(), use_container_width=True)
+            st.link_button(t("tab6.btn_kofi", lang), KOFI_URL.strip(), use_container_width=True)
         if has_paypal:
-            st.link_button("💳 Apoyo directo (PayPal)", PAYPAL_URL.strip(), use_container_width=True)
+            st.link_button(t("tab6.btn_paypal", lang), PAYPAL_URL.strip(), use_container_width=True)
         if not has_kofi and not has_paypal:
-            st.info("🔗 Edita `KOFI_URL` o `PAYPAL_URL` al inicio de `app.py` para activar los botones de donación.")
+            st.info(t("tab6.support_config_info", lang))
 
     with col_fb:
-        st.subheader("💬 Sugerencias y Reporte de Errores")
-        st.markdown(
-            "¿Has encontrado algún fallo al cargar tu CSV, quieres pedir soporte para otro motor Ford "
-            "o se te ocurre alguna mejora? Cuéntamelo directamente:"
-        )
+        st.subheader(t("tab6.feedback_title", lang))
+        st.markdown(t("tab6.feedback_body", lang))
 
         has_feedback = bool(FEEDBACK_URL.strip()) and "TU_FORMULARIO" not in FEEDBACK_URL
         has_email = bool(SUPPORT_EMAIL.strip()) and "tu_correo" not in SUPPORT_EMAIL
 
         if has_feedback:
-            st.link_button("🐛 Enviar sugerencia o reportar error", FEEDBACK_URL.strip(), use_container_width=True)
+            st.link_button(t("tab6.btn_feedback", lang), FEEDBACK_URL.strip(), use_container_width=True)
         if has_email:
-            mailto_url = f"mailto:{SUPPORT_EMAIL.strip()}?subject=Sugerencia%20/%20Error%20HIMF%20({APP_VERSION})"
-            st.link_button("✉️ Enviar por correo electrónico", mailto_url, use_container_width=True)
+            subject_enc = t("tab6.mailto_subject", lang, version=APP_VERSION).replace(" ", "%20")
+            mailto_url = f"mailto:{SUPPORT_EMAIL.strip()}?subject={subject_enc}"
+            st.link_button(t("tab6.btn_email", lang), mailto_url, use_container_width=True)
         if not has_feedback and not has_email:
-            st.info("🔗 Edita `FEEDBACK_URL` o `SUPPORT_EMAIL` al inicio de `app.py` para activar el botón de contacto.")
+            st.info(t("tab6.feedback_config_info", lang))
 
-        with st.expander("🛠️ Copiar datos técnicos (útil si reportas un fallo)"):
+        with st.expander(t("tab6.diag_expander", lang)):
             log_file = DATA_DIR / "data" / "server.log"
-            tail_lines = "Sin errores registrados en server.log."
+            tail_lines = t("tab6.no_log_errors", lang)
             if log_file.exists():
                 lines = log_file.read_text(encoding="utf-8", errors="replace").splitlines()
                 if lines:
                     tail_lines = "\n".join(lines[-20:])
-            diag_info = (
-                f"App: HIMF - How Is My Ford ({APP_VERSION})\n"
-                f"Sistema: {sys.platform} | Python: {sys.version.split()[0]}\n"
-                f"Últimas líneas de log:\n{tail_lines}"
+            diag_info = t(
+                "tab6.diag_info",
+                lang,
+                version=APP_VERSION,
+                platform=sys.platform,
+                py_ver=sys.version.split()[0],
+                log=tail_lines,
             )
             st.code(diag_info, language="text")
 
@@ -236,17 +192,25 @@ def sidebar_file_selector(
     local_csvs: list[Path],
     profile_options: dict,
     profiles_dir: Path,
+    lang: str = "en",
 ):
     st.sidebar.markdown(f"### 📂 {label_prefix}")
 
     source_choices = []
     if db_sessions:
-        source_choices.append("🗄️ Historial Base de Datos")
-    source_choices.extend(["Carpeta local (data/raw)", "Subir archivo CSV"])
+        source_choices.append("db")
+    source_choices.extend(["local", "upload"])
+
+    source_labels = {
+        "db": t("sidebar.source_db", lang),
+        "local": t("sidebar.source_local", lang),
+        "upload": t("sidebar.source_upload", lang),
+    }
 
     source_mode = st.sidebar.radio(
-        f"Origen ({label_prefix})",
-        source_choices,
+        t("sidebar.source_label", lang, label=label_prefix),
+        options=source_choices,
+        format_func=lambda m: source_labels[m],
         index=0,
         key=f"{key_prefix}_mode",
         label_visibility="collapsed",
@@ -254,10 +218,10 @@ def sidebar_file_selector(
 
     f_bytes, f_name, forced_prof = None, None, None
 
-    if source_mode == "🗄️ Historial Base de Datos":
+    if source_mode == "db":
         default_idx = 1 if (key_prefix == "log_b" and len(db_sessions) > 1) else 0
         selected_db = st.sidebar.selectbox(
-            f"Muestra guardada ({label_prefix})",
+            t("sidebar.saved_session", lang, label=label_prefix),
             db_sessions,
             index=default_idx,
             format_func=lambda r: (
@@ -273,13 +237,13 @@ def sidebar_file_selector(
                 if cand.exists():
                     forced_prof = str(cand)
 
-    elif source_mode == "Carpeta local (data/raw)":
+    elif source_mode == "local":
         if not local_csvs:
-            st.sidebar.warning("No hay CSVs en data/raw/.")
+            st.sidebar.warning(t("sidebar.no_local_csvs", lang))
         else:
             default_idx = 1 if (key_prefix == "log_b" and len(local_csvs) > 1) else 0
             selected_local = st.sidebar.selectbox(
-                f"Archivo ({label_prefix})",
+                t("sidebar.local_file", lang, label=label_prefix),
                 local_csvs,
                 index=default_idx,
                 format_func=lambda p: p.name,
@@ -289,7 +253,7 @@ def sidebar_file_selector(
             f_name = selected_local.name
     else:
         uploaded = st.sidebar.file_uploader(
-            f"Subir CSV ({label_prefix})",
+            t("sidebar.upload_csv", lang, label=label_prefix),
             type=["csv"],
             key=f"{key_prefix}_upload",
         )
@@ -298,80 +262,99 @@ def sidebar_file_selector(
             f_name = uploaded.name
 
     prof_label = st.sidebar.selectbox(
-        f"Perfil ({label_prefix})",
+        t("sidebar.profile_label", lang, label=label_prefix),
         list(profile_options.keys()),
         key=f"{key_prefix}_prof",
     )
     selected_prof = profile_options[prof_label] or forced_prof
     return f_bytes, f_name, selected_prof
 
+# ==================== SIDEBAR: IDIOMA ====================
+if "lang" not in st.session_state:
+    st.session_state["lang"] = detect_system_lang()
+
+lang = st.sidebar.radio(
+    "Language / Idioma",
+    options=["en", "es"],
+    format_func=lambda code: "English" if code == "en" else "Español",
+    horizontal=True,
+    key="lang",
+)
 
 # ==================== SIDEBAR: CONFIGURACIÓN ====================
-st.sidebar.title("⚙️ Configuración DSP")
+st.sidebar.title(t("sidebar.title", lang))
 
 db_sessions = db.list_sessions()
 if db_sessions:
-    st.sidebar.caption(f"🗄️ Muestras registradas en BD: **{len(db_sessions)}**")
+    st.sidebar.caption(t("sidebar.db_count", lang, count=len(db_sessions)))
 
 analysis_mode = st.sidebar.radio(
-    "Modo de análisis",
-    ["Log Único", "Comparar 2 Logs (A vs B)"],
+    t("sidebar.analysis_mode", lang),
+    options=["single", "compare"],
+    format_func=lambda m: t("sidebar.mode_single", lang) if m == "single" else t("sidebar.mode_compare", lang),
     index=0,
 )
+is_compare = analysis_mode == "compare"
 
 raw_dir = DATA_DIR / "data" / "raw"
 local_csvs = sorted(raw_dir.glob("*.csv")) if raw_dir.exists() else []
 
 profiles_dir = BUNDLE_DIR / "profiles"
 available_profiles = sorted(profiles_dir.glob("*.json")) if profiles_dir.exists() else []
-profile_options = {"Autodetectar perfil (Recomendado)": None}
+profile_options = {t("sidebar.autodetect_profile", lang): None}
 for p in available_profiles:
     profile_options[p.name] = str(p)
 
 bytes_a, name_a, prof_a = sidebar_file_selector(
-    "Log A (Referencia)", "log_a", db_sessions, local_csvs, profile_options, profiles_dir
+    t("sidebar.log_a", lang), "log_a", db_sessions, local_csvs, profile_options, profiles_dir, lang
 )
 
 bytes_b, name_b, prof_b = None, None, None
-if analysis_mode == "Comparar 2 Logs (A vs B)":
-    st.sidebar.info("💡 **Recomendación:** Para comparar dos sesiones completas de forma justa, elige logs de una **duración y recorrido similares**.")
+if is_compare:
+    st.sidebar.info(t("sidebar.compare_tip", lang))
     bytes_b, name_b, prof_b = sidebar_file_selector(
-        "Log B (Comparado)", "log_b", db_sessions, local_csvs, profile_options, profiles_dir
+        t("sidebar.log_b", lang), "log_b", db_sessions, local_csvs, profile_options, profiles_dir, lang
     )
 
 st.sidebar.markdown("---")
-st.sidebar.subheader("Parámetros de Remuestreo")
-target_hz = st.sidebar.slider("Frecuencia rejilla (Hz)", min_value=1.0, max_value=10.0, value=5.0, step=1.0)
-max_gap_s = st.sidebar.slider("Hueco máximo interpolable (s)", min_value=3.0, max_value=20.0, value=12.0, step=1.0)
+st.sidebar.subheader(t("sidebar.resample_header", lang))
+target_hz = st.sidebar.slider(t("sidebar.target_hz", lang), min_value=1.0, max_value=10.0, value=5.0, step=1.0)
+max_gap_s = st.sidebar.slider(t("sidebar.max_gap_s", lang), min_value=3.0, max_value=20.0, value=12.0, step=1.0)
 
-st.sidebar.subheader("Filtro de Suavizado Visual")
+st.sidebar.subheader(t("sidebar.smooth_header", lang))
+SMOOTH_KEY_MAP = {
+    "Ninguno (Señal PCHIP)": "sidebar.smooth_none",
+    "Savitzky-Golay (Preserva picos)": "sidebar.smooth_savgol",
+    "Media Móvil": "sidebar.smooth_ma",
+}
 smooth_method = st.sidebar.selectbox(
-    "Método de filtrado",
-    ["Ninguno (Señal PCHIP)", "Savitzky-Golay (Preserva picos)", "Media Móvil"],
+    t("sidebar.smooth_method", lang),
+    options=list(SMOOTH_KEY_MAP.keys()),
+    format_func=lambda m: t(SMOOTH_KEY_MAP[m], lang),
 )
-smooth_window = st.sidebar.slider("Ventana de suavizado (muestras)", min_value=3, max_value=21, value=7, step=2)
+smooth_window = st.sidebar.slider(t("sidebar.smooth_window", lang), min_value=3, max_value=21, value=7, step=2)
 
 if bytes_a is None:
-    st.title("🏎️ HIMF — How Is My Ford")
-    st.caption("Analizador avanzado de telemetría OBD-II y diagnóstico para motores Ford EcoBoost, MHEV 48V y EcoBlue/TDCi")
-    st.info("👈 Selecciona o sube un archivo CSV de Car Scanner en el panel lateral izquierdo para comenzar.")
-    render_quick_guide_and_support()
+    st.title(t("empty.title", lang))
+    st.caption(t("empty.subtitle", lang))
+    st.info(t("empty.select_log_a", lang))
+    render_quick_guide_and_support(lang)
     st.stop()
 
-if analysis_mode == "Comparar 2 Logs (A vs B)" and bytes_b is None:
-    st.info("👈 Selecciona o sube también el **Log B** en el panel lateral para activar la comparación.")
+if is_compare and bytes_b is None:
+    st.info(t("empty.select_log_b", lang))
     st.stop()
 
 # Procesar y registrar automáticamente en SQLite
 session_a, pulls_a, regens_a, findings_a = load_and_process_csv(
-    bytes_a, name_a, prof_a, target_hz, max_gap_s
+    bytes_a, name_a, prof_a, target_hz, max_gap_s, lang=lang
 )
 df_a = session_a.df_resampled
 active_dur_a = get_active_duration_s(session_a)
 session_a_id = db.register_session(bytes_a, session_a, active_dur_a, pulls_a, findings_a)
-drift_alerts_a, df_drift_a = db.detect_historical_drift(session_a_id, vehicle_name=session_a.vehicle_name)
-
-is_compare = analysis_mode == "Comparar 2 Logs (A vs B)"
+drift_alerts_a, df_drift_a = db.detect_historical_drift(
+    session_a_id, vehicle_name=session_a.vehicle_name, lang=lang
+)
 session_b, pulls_b, regens_b, findings_b = None, [], [], []
 df_b = pd.DataFrame()
 active_dur_b = 0.0
@@ -379,7 +362,7 @@ session_b_id = None
 
 if is_compare:
     session_b, pulls_b, regens_b, findings_b = load_and_process_csv(
-        bytes_b, name_b, prof_b, target_hz, max_gap_s
+    bytes_b, name_b, prof_b, target_hz, max_gap_s, lang=lang
     )
     df_b = session_b.df_resampled
     active_dur_b = get_active_duration_s(session_b)
@@ -392,84 +375,115 @@ db_sessions = db.list_sessions()
 if not is_compare:
     st.title(f"🏎️ {session_a.vehicle_name}")
     pause_a = session_a.duration_s - active_dur_a
-    pause_txt = f" (Activo real: **{active_dur_a:.1f} s**, pausa: {pause_a:.0f} s)" if pause_a > 60 else ""
+    pause_txt = (
+        t("header.pause_detail", lang, active_dur=active_dur_a, pause_s=pause_a)
+        if pause_a > 60
+        else ""
+    )
     st.caption(
-        f"ID BD: **#{session_a_id}** | Archivo: **{session_a.source_file}** | Perfil: `{session_a.profile_id}` | "
-        f"Duración: **{session_a.duration_s:.1f} s** ({session_a.duration_s/60:.2f} min){pause_txt} | "
-        f"Sensores activos: **{len(session_a.channels_meta)}**"
+        t(
+            "header.single_caption",
+            lang,
+            id=session_a_id,
+            file=session_a.source_file,
+            profile=session_a.profile_id,
+            dur_s=session_a.duration_s,
+            dur_min=session_a.duration_s / 60,
+            pause_txt=pause_txt,
+            sensors=len(session_a.channels_meta),
+        )
     )
 
     dynamic_metrics = []
     if "rpm" in df_a and df_a["rpm"].notna().any():
-        dynamic_metrics.append(("RPM Máximas", f"{df_a['rpm'].max():.0f} rpm"))
+        dynamic_metrics.append((t("header.kpi_rpm", lang), f"{df_a['rpm'].max():.0f} rpm"))
     if "speed_kmh" in df_a and df_a["speed_kmh"].notna().any():
-        dynamic_metrics.append(("Velocidad Máx", f"{df_a['speed_kmh'].max():.0f} km/h"))
+        dynamic_metrics.append((t("header.kpi_speed", lang), f"{df_a['speed_kmh'].max():.0f} km/h"))
     if "boost_bar" in df_a and df_a["boost_bar"].notna().any():
-        dynamic_metrics.append(("Turbo Pico", f"{df_a['boost_bar'].max():.2f} bar"))
+        dynamic_metrics.append((t("header.kpi_boost", lang), f"{df_a['boost_bar'].max():.2f} bar"))
     if "mhev_assist_kw" in df_a and df_a["mhev_assist_kw"].notna().any():
-        dynamic_metrics.append(("Asistencia 48V Máx", f"+{df_a['mhev_assist_kw'].max():.2f} kW"))
+        dynamic_metrics.append((t("header.kpi_mhev", lang), f"+{df_a['mhev_assist_kw'].max():.2f} kW"))
     if "oil_temp_c" in df_a and df_a["oil_temp_c"].notna().any():
-        dynamic_metrics.append(("Aceite Máx", f"{df_a['oil_temp_c'].max():.0f} °C"))
+        dynamic_metrics.append((t("header.kpi_oil", lang), f"{df_a['oil_temp_c'].max():.0f} °C"))
     if "iat_c" in df_a and df_a["iat_c"].notna().any():
-        dynamic_metrics.append(("Admisión (IAT) Máx", f"{df_a['iat_c'].max():.0f} °C"))
-    dynamic_metrics.append(("Pulls Detectados", f"{len(pulls_a)}"))
+        dynamic_metrics.append((t("header.kpi_iat", lang), f"{df_a['iat_c'].max():.0f} °C"))
+    dynamic_metrics.append((t("header.kpi_pulls", lang), f"{len(pulls_a)}"))
 
     cols_m = st.columns(min(len(dynamic_metrics), 5))
     for col_m, (m_label, m_val) in zip(cols_m, dynamic_metrics[:5]):
         col_m.metric(m_label, m_val)
 else:
-    st.title("⚔️ Comparativa Dual de Telemetría (Log A vs. Log B)")
-    st.info(
-        "ℹ️ **Nota de metodología DSP:** Para que la comparación de curvas temporales y medias globales sea representativa, "
-        "**es recomendable que ambos archivos tengan una duración activa y tipo de recorrido similares**. "
-        "Si tienen distinta duración total, utiliza la pestaña **⚡ Comparador de Pulls (t=0s)** para alinear aceleraciones puntuales."
-    )
+    st.title(t("header.compare_title", lang))
+    st.info(t("header.compare_info", lang))
 
     max_dur = max(active_dur_a, active_dur_b)
     min_dur = min(active_dur_a, active_dur_b)
     diff_pct = ((max_dur - min_dur) / max(max_dur, 1.0)) * 100.0
     if diff_pct > 25.0:
         st.warning(
-            f"⚠️ **Diferencia notable de duración activa detectada ({diff_pct:.0f}%):** "
-            f"Log A tiene **{active_dur_a:.1f} s** activos ({active_dur_a/60:.1f} min) frente a "
-            f"Log B con **{active_dur_b:.1f} s** activos ({active_dur_b/60:.1f} min). "
-            "Tenlo en cuenta al interpretar los ejes temporales superpuestos."
+            t(
+                "header.compare_dur_warning",
+                lang,
+                diff_pct=diff_pct,
+                dur_a_s=active_dur_a,
+                dur_a_min=active_dur_a / 60,
+                dur_b_s=active_dur_b,
+                dur_b_min=active_dur_b / 60,
+            )
         )
 
     col_ha, col_hb = st.columns(2)
     with col_ha:
         st.markdown(f"#### 🔵 Log A (#{session_a_id}): {session_a.vehicle_name}")
-        st.caption(f"`{session_a.source_file}` | Activo: **{active_dur_a:.1f} s** | Pulls: **{len(pulls_a)}**")
+        st.caption(
+            t(
+                "header.compare_card_caption",
+                lang,
+                file=session_a.source_file,
+                active_dur=active_dur_a,
+                pulls=len(pulls_a),
+            )
+        )
     with col_hb:
         st.markdown(f"#### 🟠 Log B (#{session_b_id}): {session_b.vehicle_name}")
-        st.caption(f"`{session_b.source_file}` | Activo: **{active_dur_b:.1f} s** | Pulls: **{len(pulls_b)}**")
+        st.caption(
+            t(
+                "header.compare_card_caption",
+                lang,
+                file=session_b.source_file,
+                active_dur=active_dur_b,
+                pulls=len(pulls_b),
+            )
+        )
 
 # Aviso automático destacado si hay desviaciones respecto al histórico en BD
 if drift_alerts_a:
     crit_count = sum(1 for a in drift_alerts_a if a.severity == "critical")
     resumen_drift = " | ".join(
-        f"**{a.label}**: {a.current_val:.2f}{a.unit} (histórico: {a.baseline_median:.2f}{a.unit}, Δ {a.delta_vs_baseline:+.2f})"
+        t(
+            "drift.item",
+            lang,
+            label=a.label,
+            current=a.current_val,
+            unit=a.unit,
+            baseline=a.baseline_median,
+            delta=a.delta_vs_baseline,
+        )
         for a in drift_alerts_a
     )
     if crit_count > 0:
-        st.error(
-            f"🚨 **Vigilancia Histórica ({len(drift_alerts_a)} variaciones fuera de tendencia en Log A):** "
-            f"{resumen_drift} — Revisa el detalle en la pestaña **🗄️ Historial y Tendencias**."
-        )
+        st.error(t("drift.critical_banner", lang, count=len(drift_alerts_a), summary=resumen_drift))
     else:
-        st.warning(
-            f"⚠️ **Vigilancia Histórica ({len(drift_alerts_a)} variaciones detectadas en Log A):** "
-            f"{resumen_drift} — Revisa el detalle en la pestaña **🗄️ Historial y Tendencias**."
-        )
+        st.warning(t("drift.warning_banner", lang, count=len(drift_alerts_a), summary=resumen_drift))
 
 # ==================== PESTAÑAS PRINCIPALES ====================
 tab1, tab_pulls, tab3, tab_pdf, tab_db, tab_info = st.tabs([
-    "📈 Telemetría Sincronizada",
-    "⚡ Comparador de Pulls (t=0s)",
-    "🩺 Diagnóstico y Auditoría",
-    "📄 Informe PDF",
-    "🗄️ Historial y Tendencias",
-    "ℹ️ Guía y Apoyo",
+    t("tabs.telemetry", lang),
+    t("tabs.pulls", lang),
+    t("tabs.diagnostics", lang),
+    t("tabs.pdf", lang),
+    t("tabs.history", lang),
+    t("tabs.guide", lang),
 ])
 
 # ---------- TAB 1: TELEMETRÍA SINCRONIZADA ----------
@@ -481,16 +495,27 @@ with tab1:
     else:
         all_channels = cols_a
 
-    avail_presets = ["Vista Automática (Principales)"]
+    preset_labels = {
+        "auto": t("tab1.preset_auto", lang),
+        "fuel_ign": t("tab1.preset_fuel_ign", lang),
+        "thermal": t("tab1.preset_thermal", lang),
+        "custom": t("tab1.preset_custom", lang),
+    }
+    avail_presets = ["auto"]
     if any(c in all_channels for c in ["stft_b1_pct", "ltft_b1_pct", "knock_retard_deg", "timing_advance_deg"]):
-        avail_presets.append("Combustible + Encendido")
+        avail_presets.append("fuel_ign")
     if any(c in all_channels for c in ["oil_temp_c", "cht_c", "coolant_temp_c", "iat_c", "hbat_temp_c"]):
-        avail_presets.append("Gestión Térmica")
-    avail_presets.append("Personalizado")
+        avail_presets.append("thermal")
+    avail_presets.append("custom")
 
-    preset = st.radio("Vista rápida de canales", avail_presets, horizontal=True)
+    preset = st.radio(
+        t("tab1.quick_view", lang),
+        options=avail_presets,
+        format_func=lambda k: preset_labels[k],
+        horizontal=True,
+    )
 
-    if preset == "Vista Automática (Principales)":
+    if preset == "auto":
         default_p1 = [c for c in ["rpm", "speed_kmh"] if c in all_channels] or [
             c for c in ["boost_bar", "map_kpa"] if c in all_channels
         ][:1]
@@ -500,11 +525,11 @@ with tab1:
         default_p3 = [c for c in ["mhev_assist_kw", "engine_load_pct"] if c in all_channels][:2] or [
             c for c in ["oil_temp_c", "iat_c", "coolant_temp_c"] if c in all_channels
         ][:2]
-    elif preset == "Combustible + Encendido":
+    elif preset == "fuel_ign":
         default_p1 = [c for c in ["stft_b1_pct", "ltft_b1_pct"] if c in all_channels]
         default_p2 = [c for c in ["knock_retard_deg", "timing_advance_deg"] if c in all_channels]
         default_p3 = [c for c in ["lambda_eq", "rail_pressure_bar"] if c in all_channels]
-    elif preset == "Gestión Térmica":
+    elif preset == "thermal":
         default_p1 = [c for c in ["oil_temp_c", "cht_c", "coolant_temp_c"] if c in all_channels][:2]
         default_p2 = [c for c in ["iat_c", "iat_manifold_c"] if c in all_channels]
         default_p3 = [c for c in ["hbat_temp_c", "egt_b1s1_c", "boost_bar"] if c in all_channels][:2]
@@ -514,26 +539,26 @@ with tab1:
         default_p3 = all_channels[4:6]
 
     col_s1, col_s2, col_s3 = st.columns(3)
-    ch_panel_1 = col_s1.multiselect("Panel 1 (Superior)", all_channels, default=default_p1)
-    ch_panel_2 = col_s2.multiselect("Panel 2 (Central)", all_channels, default=default_p2)
-    ch_panel_3 = col_s3.multiselect("Panel 3 (Inferior)", all_channels, default=default_p3)
+    ch_panel_1 = col_s1.multiselect(t("tab1.panel_1", lang), all_channels, default=default_p1)
+    ch_panel_2 = col_s2.multiselect(t("tab1.panel_2", lang), all_channels, default=default_p2)
+    ch_panel_3 = col_s3.multiselect(t("tab1.panel_3", lang), all_channels, default=default_p3)
 
     show_pulls_overlay = False
     if not is_compare and pulls_a:
-        show_pulls_overlay = st.checkbox("Resaltar tramos de aceleración (Pulls) en las gráficas", value=True)
+        show_pulls_overlay = st.checkbox(t("tab1.show_pulls", lang), value=True)
     elif is_compare:
-        st.caption("En modo comparación: **Línea continua = Log A** | **Línea discontinua = Log B**")
+        st.caption(t("tab1.compare_line_legend", lang))
 
     active_panels = [(idx, chs) for idx, chs in enumerate([ch_panel_1, ch_panel_2, ch_panel_3], start=1) if chs]
     if not active_panels:
-        st.info("Selecciona al menos un canal en alguno de los paneles superiores para visualizar la gráfica.")
+        st.info(t("tab1.select_channel_info", lang))
     else:
         fig = make_subplots(
             rows=len(active_panels),
             cols=1,
             shared_xaxes=True,
             vertical_spacing=0.05,
-            subplot_titles=[f"Panel {orig_idx}" for orig_idx, _ in active_panels],
+            subplot_titles=[t("tab1.subplot_title", lang, idx=orig_idx) for orig_idx, _ in active_panels],
         )
 
         for plot_row, (_, ch_list) in enumerate(active_panels, start=1):
@@ -585,51 +610,69 @@ with tab1:
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
             margin=dict(l=40, r=20, t=60, b=40),
         )
-        fig.update_xaxes(title_text="Tiempo relativo de sesión (s)", row=len(active_panels), col=1)
+        fig.update_xaxes(title_text=t("tab1.x_axis_time", lang), row=len(active_panels), col=1)
         st.plotly_chart(fig, use_container_width=True)
 
     if is_compare:
         st.markdown("---")
-        st.subheader("📊 Comparativa Completa de Tablas (Log A vs. Log B)")
+        st.subheader(t("tab1.compare_tables_title", lang))
 
         kpi_compare_defs = [
-            ("Duración Activa (s)", active_dur_a, active_dur_b, "s"),
-            ("RPM Máximas", float(df_a["rpm"].max()) if "rpm" in df_a else np.nan, float(df_b["rpm"].max()) if "rpm" in df_b else np.nan, "rpm"),
-            ("Velocidad Máx", float(df_a["speed_kmh"].max()) if "speed_kmh" in df_a else np.nan, float(df_b["speed_kmh"].max()) if "speed_kmh" in df_b else np.nan, "km/h"),
-            ("Turbo Pico", float(df_a["boost_bar"].max()) if "boost_bar" in df_a else np.nan, float(df_b["boost_bar"].max()) if "boost_bar" in df_b else np.nan, "bar"),
-            ("Aceite Máx", float(df_a["oil_temp_c"].max()) if "oil_temp_c" in df_a else np.nan, float(df_b["oil_temp_c"].max()) if "oil_temp_c" in df_b else np.nan, "°C"),
-            ("Refrigerante Máx", float(df_a["coolant_temp_c"].max()) if "coolant_temp_c" in df_a else np.nan, float(df_b["coolant_temp_c"].max()) if "coolant_temp_c" in df_b else np.nan, "°C"),
-            ("Admisión (IAT) Máx", float(df_a["iat_c"].max()) if "iat_c" in df_a else np.nan, float(df_b["iat_c"].max()) if "iat_c" in df_b else np.nan, "°C"),
-            ("Batería 48V Temp Máx", float(df_a["hbat_temp_c"].max()) if "hbat_temp_c" in df_a else np.nan, float(df_b["hbat_temp_c"].max()) if "hbat_temp_c" in df_b else np.nan, "°C"),
-            ("LTFT Media", float(df_a["ltft_b1_pct"].mean()) if "ltft_b1_pct" in df_a else np.nan, float(df_b["ltft_b1_pct"].mean()) if "ltft_b1_pct" in df_b else np.nan, "%"),
-            ("STFT Media", float(df_a["stft_b1_pct"].mean()) if "stft_b1_pct" in df_a else np.nan, float(df_b["stft_b1_pct"].mean()) if "stft_b1_pct" in df_b else np.nan, "%"),
-            ("Pulls Detectados", float(len(pulls_a)), float(len(pulls_b)), ""),
+            (t("tab1.kpi_active_dur", lang), active_dur_a, active_dur_b, "s"),
+            (t("header.kpi_rpm", lang), float(df_a["rpm"].max()) if "rpm" in df_a else np.nan, float(df_b["rpm"].max()) if "rpm" in df_b else np.nan, "rpm"),
+            (t("header.kpi_speed", lang), float(df_a["speed_kmh"].max()) if "speed_kmh" in df_a else np.nan, float(df_b["speed_kmh"].max()) if "speed_kmh" in df_b else np.nan, "km/h"),
+            (t("header.kpi_boost", lang), float(df_a["boost_bar"].max()) if "boost_bar" in df_a else np.nan, float(df_b["boost_bar"].max()) if "boost_bar" in df_b else np.nan, "bar"),
+            (t("header.kpi_oil", lang), float(df_a["oil_temp_c"].max()) if "oil_temp_c" in df_a else np.nan, float(df_b["oil_temp_c"].max()) if "oil_temp_c" in df_b else np.nan, "°C"),
+            (t("tab1.kpi_coolant", lang), float(df_a["coolant_temp_c"].max()) if "coolant_temp_c" in df_a else np.nan, float(df_b["coolant_temp_c"].max()) if "coolant_temp_c" in df_b else np.nan, "°C"),
+            (t("header.kpi_iat", lang), float(df_a["iat_c"].max()) if "iat_c" in df_a else np.nan, float(df_b["iat_c"].max()) if "iat_c" in df_b else np.nan, "°C"),
+            (t("tab1.kpi_hbat_temp", lang), float(df_a["hbat_temp_c"].max()) if "hbat_temp_c" in df_a else np.nan, float(df_b["hbat_temp_c"].max()) if "hbat_temp_c" in df_b else np.nan, "°C"),
+            (t("tab1.kpi_ltft_mean", lang), float(df_a["ltft_b1_pct"].mean()) if "ltft_b1_pct" in df_a else np.nan, float(df_b["ltft_b1_pct"].mean()) if "ltft_b1_pct" in df_b else np.nan, "%"),
+            (t("tab1.kpi_stft_mean", lang), float(df_a["stft_b1_pct"].mean()) if "stft_b1_pct" in df_a else np.nan, float(df_b["stft_b1_pct"].mean()) if "stft_b1_pct" in df_b else np.nan, "%"),
+            (t("header.kpi_pulls", lang), float(len(pulls_a)), float(len(pulls_b)), ""),
         ]
+        col_ind = t("tab1.col_indicator", lang)
+        col_unit = t("tab1.col_unit", lang)
+        col_diff_ba = t("tab1.col_diff_ba", lang)
         kpi_comp_rows = []
         for lbl, va, vb, unit in kpi_compare_defs:
             if np.isnan(va) and np.isnan(vb):
                 continue
             kpi_comp_rows.append({
-                "Indicador": lbl,
-                "Unidad": unit or "-",
+                col_ind: lbl,
+                col_unit: unit or "-",
                 "Log A": round(va, 2) if not np.isnan(va) else None,
                 "Log B": round(vb, 2) if not np.isnan(vb) else None,
-                "Diferencia (B - A)": round(vb - va, 2) if not (np.isnan(va) or np.isnan(vb)) else None,
+                col_diff_ba: round(vb - va, 2) if not (np.isnan(va) or np.isnan(vb)) else None,
             })
         if kpi_comp_rows:
-            st.markdown("##### Resumen de KPIs Globales")
+            st.markdown(t("tab1.global_kpis_title", lang))
             st.dataframe(pd.DataFrame(kpi_comp_rows), use_container_width=True, hide_index=True)
 
-        st.markdown("##### Comparativa Detallada por Canal")
+        st.markdown(t("tab1.channel_comp_title", lang))
+        scope_labels = {
+            "all": t("tab1.scope_all", lang),
+            "selected": t("tab1.scope_selected", lang),
+        }
         table_scope = st.radio(
-            "Canales a mostrar en la tabla comparativa",
-            ["Todos los canales mapeados (Tabla completa)", "Solo canales seleccionados en las gráficas"],
+            t("tab1.table_scope_label", lang),
+            options=["all", "selected"],
+            format_func=lambda k: scope_labels[k],
             horizontal=True,
         )
-        if table_scope.startswith("Todos"):
+        if table_scope == "all":
             target_channels = all_channels
         else:
             target_channels = list(dict.fromkeys(ch_panel_1 + ch_panel_2 + ch_panel_3))
+
+        col_ch = t("tab1.col_channel", lang)
+        col_min_a = t("tab1.col_min_a", lang)
+        col_min_b = t("tab1.col_min_b", lang)
+        col_mean_a = t("tab1.col_mean_a", lang)
+        col_mean_b = t("tab1.col_mean_b", lang)
+        col_dmean = t("tab1.col_delta_mean", lang)
+        col_max_a = t("tab1.col_max_a", lang)
+        col_max_b = t("tab1.col_max_b", lang)
+        col_dmax = t("tab1.col_delta_max", lang)
 
         comp_rows = []
         for ch in target_channels:
@@ -646,16 +689,16 @@ with tab1:
             max_a, max_b = (float(s_a.max()) if len(s_a) else np.nan), (float(s_b.max()) if len(s_b) else np.nan)
             comp_rows.append(
                 {
-                    "Canal": ch,
-                    "Unidad": unit,
-                    "Mín [A]": round(min_a, 2) if not np.isnan(min_a) else None,
-                    "Mín [B]": round(min_b, 2) if not np.isnan(min_b) else None,
-                    "Media [A]": round(mean_a, 2) if not np.isnan(mean_a) else None,
-                    "Media [B]": round(mean_b, 2) if not np.isnan(mean_b) else None,
-                    "Δ Media (B - A)": round(mean_b - mean_a, 2) if not (np.isnan(mean_a) or np.isnan(mean_b)) else None,
-                    "Máx [A]": round(max_a, 2) if not np.isnan(max_a) else None,
-                    "Máx [B]": round(max_b, 2) if not np.isnan(max_b) else None,
-                    "Δ Máx (B - A)": round(max_b - max_a, 2) if not (np.isnan(max_a) or np.isnan(max_b)) else None,
+                    col_ch: ch,
+                    col_unit: unit,
+                    col_min_a: round(min_a, 2) if not np.isnan(min_a) else None,
+                    col_min_b: round(min_b, 2) if not np.isnan(min_b) else None,
+                    col_mean_a: round(mean_a, 2) if not np.isnan(mean_a) else None,
+                    col_mean_b: round(mean_b, 2) if not np.isnan(mean_b) else None,
+                    col_dmean: round(mean_b - mean_a, 2) if not (np.isnan(mean_a) or np.isnan(mean_b)) else None,
+                    col_max_a: round(max_a, 2) if not np.isnan(max_a) else None,
+                    col_max_b: round(max_b, 2) if not np.isnan(max_b) else None,
+                    col_dmax: round(max_b - max_a, 2) if not (np.isnan(max_a) or np.isnan(max_b)) else None,
                 }
             )
         if comp_rows:
@@ -673,35 +716,49 @@ with tab_pulls:
             combined_pulls.append((f"[B] {ev.label}", "B", ev))
 
     if not combined_pulls:
-        st.warning("No se detectaron aceleraciones sostenidas (pulls) en los logs seleccionados.")
+        st.warning(t("tab2.no_pulls", lang))
     else:
-        st.subheader("Tabla Comparativa de KPIs por Aceleración")
+        st.subheader(t("tab2.kpi_table_title", lang))
+        col_source = t("tab2.col_source", lang)
+        col_event = t("tab2.col_event", lang)
+        col_start = t("tab2.col_start", lang)
+        col_dur = t("tab2.col_duration", lang)
+        col_spd_i = t("tab2.col_speed_start", lang)
+        col_spd_f = t("tab2.col_speed_end", lang)
+        col_80_120 = t("tab2.col_80_120", lang)
+        col_rpm_pk = t("tab2.col_rpm_peak", lang)
+        col_boost_pk = t("tab2.col_boost_peak", lang)
+        col_spool = t("tab2.col_spool_90", lang)
+        col_mhev_pk = t("tab2.col_mhev_peak", lang)
+        col_knock = t("tab2.col_knock_max", lang)
+        col_iat = t("tab2.col_iat_max", lang)
+
         kpi_rows = []
         for disp_label, tag, ev in combined_pulls:
             k = ev.kpis
             row = {
-                "Evento": disp_label,
-                "Inicio (s)": ev.t_start_s,
-                "Duración (s)": k.duration_s,
-                "Vel. Inicial (km/h)": k.speed_start_kmh,
-                "Vel. Final (km/h)": k.speed_end_kmh,
-                "80-120 km/h (s)": k.time_80_120_s,
-                "RPM Pico": k.rpm_peak,
-                "Boost Pico (bar)": k.peak_boost_bar,
-                "Spool 90% (s)": k.time_to_90pct_boost_s,
-                "Asist. 48V Pico (kW)": k.peak_mhev_assist_kw,
-                "Knock Máx (°)": k.peak_knock_retard_deg,
-                "IAT Máx (°C)": k.max_iat_c,
+                col_event: disp_label,
+                col_start: ev.t_start_s,
+                col_dur: k.duration_s,
+                col_spd_i: k.speed_start_kmh,
+                col_spd_f: k.speed_end_kmh,
+                col_80_120: k.time_80_120_s,
+                col_rpm_pk: k.rpm_peak,
+                col_boost_pk: k.peak_boost_bar,
+                col_spool: k.time_to_90pct_boost_s,
+                col_mhev_pk: k.peak_mhev_assist_kw,
+                col_knock: k.peak_knock_retard_deg,
+                col_iat: k.max_iat_c,
             }
             if is_compare:
-                row = {"Origen": f"Log {tag}", **row}
+                row = {col_source: f"Log {tag}", **row}
             kpi_rows.append(row)
 
         df_kpis = pd.DataFrame(kpi_rows).dropna(axis=1, how="all")
         st.dataframe(df_kpis, use_container_width=True, hide_index=True)
 
         st.markdown("---")
-        st.subheader("Superposición Temporal Alineada en t = 0.0 s")
+        st.subheader(t("tab2.overlay_title", lang))
         all_labels = [item[0] for item in combined_pulls]
         default_sel = all_labels[:3] if not is_compare else (
             [item[0] for item in combined_pulls if item[1] == "A"][:2]
@@ -709,7 +766,7 @@ with tab_pulls:
         )
 
         selected_pull_labels = st.multiselect(
-            "Selecciona los pulls a superponer (puedes mezclar Log A y Log B)",
+            t("tab2.select_pulls", lang),
             all_labels,
             default=default_sel,
         )
@@ -765,22 +822,24 @@ with tab_pulls:
                     margin=dict(l=40, r=20, t=50, b=40),
                 )
                 fig_pulls.update_xaxes(
-                    title_text="Tiempo relativo al inicio del pull (s) [t=0: pisotón]",
+                    title_text=t("tab2.x_axis_rel", lang),
                     row=len(avail_comp),
                     col=1,
                 )
                 st.plotly_chart(fig_pulls, use_container_width=True)
             else:
-                st.info("No hay canales compatibles para superponer en los pulls seleccionados.")
+                st.info(t("tab2.no_compat_channels", lang))
 
 # ---------- TAB 3: DIAGNÓSTICO Y AUDITORÍA DE SENSORES ----------
 with tab3:
-    def render_findings_list(findings_list):
+    def render_findings_list(findings_list, lang: str = "en"):
         skip_keys = {
             "title", "category", "severity",
             "summary", "description", "message", "detail",
             "recommendation", "advice", "action", "suggestion",
         }
+        ev_label = t("tab3.evidence_label", lang)
+        rec_label = t("tab3.recommendation_label", lang)
         for f in findings_list:
             cat = getattr(f, "category", "general")
             summary = (
@@ -816,9 +875,9 @@ with tab3:
 
             msg = f"**{f.title}** ({str(cat).upper()})\n\n{summary}"
             if evidence_str:
-                msg += f"\n\n*Evidencia:* `{evidence_str}`"
+                msg += f"\n\n*{ev_label}:* `{evidence_str}`"
             if f.severity != "ok" and str(rec).strip():
-                msg += f"\n\n*Recomendación:* {rec}"
+                msg += f"\n\n*{rec_label}:* {rec}"
 
             if f.severity == "critical":
                 st.error(msg)
@@ -830,39 +889,58 @@ with tab3:
                 st.success(msg)
 
     if not is_compare:
-        st.subheader("Diagnóstico Automático por Subsistemas")
-        render_findings_list(findings_a)
+        st.subheader(t("tab3.subsystems_title", lang))
+        render_findings_list(findings_a, lang)
     else:
-        st.subheader("Diagnóstico Comparado (Log A vs. Log B)")
+        st.subheader(t("tab3.compare_diag_title", lang))
         d_col_a, d_col_b = st.columns(2)
         with d_col_a:
             st.markdown(f"### 🔵 Log A ({session_a.source_file})")
-            render_findings_list(findings_a)
+            render_findings_list(findings_a, lang)
         with d_col_b:
             st.markdown(f"### 🟠 Log B ({session_b.source_file})")
-            render_findings_list(findings_b)
+            render_findings_list(findings_b, lang)
 
     st.markdown("---")
+    col_canon = t("tab3.col_canonical", lang)
+    col_cat = t("tab3.col_category", lang)
+    col_unit = t("tab1.col_unit", lang)
+
     if not is_compare:
-        st.subheader("Auditoría de Frecuencia Real de Muestreo (Log A)")
+        st.subheader(t("tab3.audit_single_title", lang))
+        col_raw_pid = t("tab3.col_raw_pid", lang)
+        col_samples = t("tab3.col_samples", lang)
+        col_fs = t("tab3.col_fs_real", lang)
+        col_gap = t("tab3.col_max_gap", lang)
+        col_min = t("tab3.col_min", lang)
+        col_mean = t("tab3.col_mean", lang)
+        col_max = t("tab3.col_max", lang)
+
         meta_rows = [
             {
-                "Canal Canónico": m.canonical_name,
-                "PID Original Car Scanner": m.raw_pid_name,
-                "Categoría": m.category,
-                "Unidad": m.unit,
-                "Muestras": m.sample_count,
-                "Fs Real (Hz)": round(m.mean_fs_hz, 2),
-                "Gap Máx (s)": round(m.max_gap_s, 2),
-                "Mín": round(m.raw_min, 2),
-                "Media": round(m.raw_mean, 2),
-                "Máx": round(m.raw_max, 2),
+                col_canon: m.canonical_name,
+                col_raw_pid: m.raw_pid_name,
+                col_cat: m.category,
+                col_unit: m.unit,
+                col_samples: m.sample_count,
+                col_fs: round(m.mean_fs_hz, 2),
+                col_gap: round(m.max_gap_s, 2),
+                col_min: round(m.raw_min, 2),
+                col_mean: round(m.raw_mean, 2),
+                col_max: round(m.raw_max, 2),
             }
             for m in sorted(session_a.channels_meta.values(), key=lambda x: (x.category, x.canonical_name))
         ]
         st.dataframe(pd.DataFrame(meta_rows), use_container_width=True, hide_index=True)
     else:
-        st.subheader("Auditoría Comparativa de Sensores (Log A vs. Log B)")
+        st.subheader(t("tab3.audit_compare_title", lang))
+        col_samp_a = t("tab3.col_samples_a", lang)
+        col_samp_b = t("tab3.col_samples_b", lang)
+        col_fs_a = t("tab3.col_fs_a", lang)
+        col_fs_b = t("tab3.col_fs_b", lang)
+        col_rmean_a = t("tab3.col_raw_mean_a", lang)
+        col_rmean_b = t("tab3.col_raw_mean_b", lang)
+
         all_meta_keys = sorted(set(session_a.channels_meta.keys()) | set(session_b.channels_meta.keys()))
         audit_comp_rows = []
         for k in all_meta_keys:
@@ -870,38 +948,39 @@ with tab3:
             mb = session_b.channels_meta.get(k)
             ref = ma or mb
             audit_comp_rows.append({
-                "Canal Canónico": k,
-                "Categoría": ref.category,
-                "Unidad": ref.unit,
-                "Muestras [A]": ma.sample_count if ma else 0,
-                "Muestras [B]": mb.sample_count if mb else 0,
-                "Fs Real [A] (Hz)": round(ma.mean_fs_hz, 2) if ma else None,
-                "Fs Real [B] (Hz)": round(mb.mean_fs_hz, 2) if mb else None,
-                "Media Cruda [A]": round(ma.raw_mean, 2) if ma else None,
-                "Media Cruda [B]": round(mb.raw_mean, 2) if mb else None,
+                col_canon: k,
+                col_cat: ref.category,
+                col_unit: ref.unit,
+                col_samp_a: ma.sample_count if ma else 0,
+                col_samp_b: mb.sample_count if mb else 0,
+                col_fs_a: round(ma.mean_fs_hz, 2) if ma else None,
+                col_fs_b: round(mb.mean_fs_hz, 2) if mb else None,
+                col_rmean_a: round(ma.raw_mean, 2) if ma else None,
+                col_rmean_b: round(mb.raw_mean, 2) if mb else None,
             })
         st.dataframe(pd.DataFrame(audit_comp_rows), use_container_width=True, hide_index=True)
 
 # ---------- TAB 4: EXPORTAR INFORME PDF ----------
 with tab_pdf:
-    st.subheader("📄 Exportar Informe PDF Personalizado")
-    st.caption("Marca exactamente qué secciones y gráficas quieres incluir en el informe. Cada PDF generado queda registrado automáticamente en el historial.")
+    st.subheader(t("tab4.title", lang))
+    st.caption(t("tab4.subtitle", lang))
 
     col_opt1, col_opt2 = st.columns(2)
     with col_opt1:
-        inc_summary = st.checkbox("Portada y resumen de sesión", value=True)
-        inc_kpis = st.checkbox("Tabla de KPIs clave", value=True)
-        inc_findings = st.checkbox("Diagnóstico y hallazgos", value=True)
+        inc_summary = st.checkbox(t("tab4.inc_summary", lang), value=True)
+        inc_kpis = st.checkbox(t("tab4.inc_kpis", lang), value=True)
+        inc_findings = st.checkbox(t("tab4.inc_findings", lang), value=True)
     with col_opt2:
-        inc_pulls = st.checkbox("Pulls / aceleraciones detectadas", value=True)
-        inc_regens = st.checkbox("Regeneraciones", value=bool(regens_a))
-        inc_stats = st.checkbox("Tabla estadística completa de canales", value=True)
+        inc_pulls = st.checkbox(t("tab4.inc_pulls", lang), value=True)
+        inc_regens = st.checkbox(t("tab4.inc_regens", lang), value=bool(regens_a))
+        inc_stats = st.checkbox(t("tab4.inc_stats", lang), value=True)
 
     avail_groups = get_available_chart_groups(session_a.df_resampled)
     selected_groups = st.multiselect(
-        "Bloques de gráficas a incluir",
+        t("tab4.chart_groups_label", lang),
         options=list(avail_groups.keys()),
         default=list(avail_groups.keys()),
+        format_func=lambda k: get_chart_group_label(k, lang),
     )
 
     numeric_cols = [
@@ -909,12 +988,12 @@ with tab_pdf:
         if c not in ("abs_seconds", "time_s", "SECONDS", "seconds")
     ]
     custom_channels = st.multiselect(
-        "Gráficas individuales extra (opcional)",
+        t("tab4.custom_channels_label", lang),
         options=numeric_cols,
         default=[],
     )
 
-    if st.button("Generar informe PDF", type="primary"):
+    if st.button(t("tab4.btn_generate", lang), type="primary"):
         report_opts = {
             "include_summary": inc_summary,
             "include_kpis": inc_kpis,
@@ -925,10 +1004,14 @@ with tab_pdf:
             "selected_chart_groups": selected_groups,
             "custom_channels": custom_channels,
         }
-        prefix_file = "HIMF_comparativa" if is_compare else "HIMF_informe"
+        prefix_file = (
+            t("tab4.file_prefix_compare", lang)
+            if is_compare
+            else t("tab4.file_prefix_single", lang)
+        )
         out_pdf_name = f"{prefix_file}_{getattr(session_a, 'profile_id', 'sesion')}_id{session_a_id}.pdf"
 
-        with st.spinner("Generando gráficas, informe PDF y registrando en base de datos..."):
+        with st.spinner(t("tab4.spinner", lang)):
             pdf_bytes = build_telemetry_pdf(
                 session=session_a,
                 findings=findings_a,
@@ -938,6 +1021,7 @@ with tab_pdf:
                 session_b=session_b if is_compare else None,
                 findings_b=findings_b if is_compare else None,
                 pulls_b=pulls_b if is_compare else None,
+                lang=lang,
             )
             pdf_out_dir = DATA_DIR / "informes_pdf"
             pdf_out_dir.mkdir(parents=True, exist_ok=True)
@@ -951,9 +1035,9 @@ with tab_pdf:
                 session_b_id=session_b_id if is_compare else None,
             )
 
-        st.success(f"Informe guardado en **{saved_pdf_path}** y registrado en el historial.")
+        st.success(t("tab4.saved_success", lang, path=saved_pdf_path))
         st.download_button(
-            label="⬇️ Descargar Informe PDF",
+            label=t("tab4.btn_download", lang),
             data=pdf_bytes,
             file_name=out_pdf_name,
             mime="application/pdf",
@@ -961,36 +1045,43 @@ with tab_pdf:
 
 # ---------- TAB 5: HISTORIAL BD, VIGILANCIA DE DESVIACIONES E INFORMES IMPRESOS ----------
 with tab_db:
-    st.subheader("🔍 Vigilancia Automática de Variaciones (Muestra Actual vs. Histórico)")
+    st.subheader(t("tab5.drift_title", lang))
 
     if df_drift_a.empty:
         veh_sessions_count = sum(1 for r in db_sessions if r.get("vehicle_name") == session_a.vehicle_name)
         total_needed = MIN_BASELINE_SAMPLES + 1
         if veh_sessions_count < total_needed:
             faltan = total_needed - veh_sessions_count
+            sample_word = t("tab5.sample_singular", lang) if faltan == 1 else t("tab5.sample_plural", lang)
             st.info(
-                f"📊 **Calibrando línea base histórica ({veh_sessions_count}/{total_needed} muestras registradas para este vehículo).** "
-                f"Se necesitan al menos **{MIN_BASELINE_SAMPLES} sesiones previas** para calcular una mediana fiable sin comparativas confusas. "
-                f"Añade **{faltan} {'muestra más' if faltan == 1 else 'muestras más'}** para activar la vigilancia automática."
+                t(
+                    "tab5.calibrating_info",
+                    lang,
+                    count=veh_sessions_count,
+                    total=total_needed,
+                    min_base=MIN_BASELINE_SAMPLES,
+                    missing=faltan,
+                    sample_word=sample_word,
+                )
             )
         else:
-            st.info(
-                "ℹ️ Aún no hay suficientes muestras válidas por canal para comparar contra el histórico."
-            )
+            st.info(t("tab5.not_enough_channel_data", lang))
     else:
         if not drift_alerts_a:
-            st.success(
-                "✅ **Todos los parámetros vigilados están dentro de tu tendencia histórica.** "
-                "No se observan desviaciones anómalas respecto a sesiones anteriores."
-            )
+            st.success(t("tab5.drift_all_ok", lang))
         else:
             for alert in drift_alerts_a:
-                txt = (
-                    f"**{alert.label}** (`{alert.metric_type.upper()}`): "
-                    f"**{alert.current_val:.3f} {alert.unit}** vs. mediana histórica **{alert.baseline_median:.3f} {alert.unit}** "
-                    f"(Δ historial: **{alert.delta_vs_baseline:+.3f} {alert.unit}** | "
-                    f"Δ log anterior: **{alert.delta_vs_prev:+.3f} {alert.unit}**)\n\n"
-                    f"*{alert.message}*"
+                txt = t(
+                    "tab5.drift_alert_card",
+                    lang,
+                    label=alert.label,
+                    metric_type=alert.metric_type.upper(),
+                    current=alert.current_val,
+                    unit=alert.unit,
+                    baseline=alert.baseline_median,
+                    delta_base=alert.delta_vs_baseline,
+                    delta_prev=alert.delta_vs_prev,
+                    message=alert.message,
                 )
                 if alert.severity == "critical":
                     st.error(txt)
@@ -1000,14 +1091,14 @@ with tab_db:
         st.dataframe(df_drift_a, use_container_width=True, hide_index=True)
 
     st.markdown("---")
-    st.subheader("📈 Evolución Histórica por Sensor (Todas las Muestras)")
+    st.subheader(t("tab5.history_chart_title", lang))
     hist_channels = [
         c for c in session_a.df_resampled.columns
         if c not in ("abs_seconds", "time_s", "SECONDS", "seconds")
     ]
     if hist_channels:
         default_hist_idx = hist_channels.index("ltft_b1_pct") if "ltft_b1_pct" in hist_channels else 0
-        sel_hist_ch = st.selectbox("Selecciona canal para ver su tendencia entre sesiones", hist_channels, index=default_hist_idx)
+        sel_hist_ch = st.selectbox(t("tab5.select_hist_channel", lang), hist_channels, index=default_hist_idx)
         df_hist_ch = db.get_channel_history(sel_hist_ch, vehicle_name=session_a.vehicle_name)
 
         if len(df_hist_ch) >= 1:
@@ -1018,7 +1109,7 @@ with tab_db:
                     x=x_labels,
                     y=df_hist_ch["val_mean"],
                     mode="lines+markers",
-                    name="Media de sesión",
+                    name=t("tab5.trace_mean", lang),
                     line=dict(width=2.5),
                     marker=dict(size=8),
                 )
@@ -1028,15 +1119,15 @@ with tab_db:
                     x=x_labels,
                     y=df_hist_ch["val_max"],
                     mode="lines+markers",
-                    name="Máximo de sesión",
+                    name=t("tab5.trace_max", lang),
                     line=dict(width=1.8, dash="dash"),
                     marker=dict(size=7),
                 )
             )
             fig_hist.update_layout(
                 height=310,
-                title=f"Tendencia histórica: {sel_hist_ch}",
-                xaxis_title="Muestra en Base de Datos (orden cronológico)",
+                title=t("tab5.hist_fig_title", lang, channel=sel_hist_ch),
+                xaxis_title=t("tab5.hist_x_axis", lang),
                 yaxis_title=sel_hist_ch,
                 hovermode="x unified",
                 margin=dict(l=40, r=20, t=50, b=40),
@@ -1044,8 +1135,8 @@ with tab_db:
             st.plotly_chart(fig_hist, use_container_width=True)
 
     st.markdown("---")
-    st.subheader("🗄️ Registro de Muestras Guardadas en Base de Datos")
-    st.caption("Puedes seleccionar cualquiera de estas muestras directamente desde el menú lateral (**🗄️ Historial Base de Datos**) para cargarla en Log A o Log B.")
+    st.subheader(t("tab5.sessions_title", lang))
+    st.caption(t("tab5.sessions_caption", lang))
 
     if "batch_import_msg" in st.session_state:
         msg_type, msg_text = st.session_state.pop("batch_import_msg")
@@ -1057,11 +1148,11 @@ with tab_db:
             st.info(msg_text)
 
     if st.button(
-        "📥 Importar todos los CSV de data/raw a la BD",
-        help="Escanea data/raw/ y registra de golpe todos los logs que aún no estén en la base de datos.",
+        t("tab5.btn_import_all", lang),
+        help=t("tab5.btn_import_help", lang),
     ):
         if not local_csvs:
-            st.warning("No se encontraron archivos CSV en la carpeta data/raw/.")
+            st.warning(t("tab5.import_no_csvs", lang))
         else:
             existing_hashes = {r["file_hash"] for r in db.list_sessions()}
             pending_files = []
@@ -1071,9 +1162,9 @@ with tab_db:
                     pending_files.append((csv_path, raw_b))
 
             if not pending_files:
-                st.info(f"Todos los archivos de data/raw/ ({len(local_csvs)} CSV) ya estaban registrados en la base de datos.")
+                st.info(t("tab5.import_all_present", lang, count=len(local_csvs)))
             else:
-                prog_bar = st.progress(0, text="Iniciando importación masiva...")
+                prog_bar = st.progress(0, text=t("tab5.import_start", lang))
                 imported_ok = 0
                 failed_files = []
                 total_pending = len(pending_files)
@@ -1081,11 +1172,11 @@ with tab_db:
                 for idx_f, (csv_path, raw_b) in enumerate(pending_files, start=1):
                     prog_bar.progress(
                         (idx_f - 1) / total_pending,
-                        text=f"Procesando ({idx_f}/{total_pending}): {csv_path.name}...",
+                        text=t("tab5.import_progress", lang, idx=idx_f, total=total_pending, name=csv_path.name),
                     )
                     try:
                         sess_i, pulls_i, _, findings_i = load_and_process_csv(
-                            raw_b, csv_path.name, None, target_hz, max_gap_s
+                            raw_b, csv_path.name, None, target_hz, max_gap_s, lang=lang
                         )
                         act_dur_i = get_active_duration_s(sess_i)
                         db.register_session(raw_b, sess_i, act_dur_i, pulls_i, findings_i)
@@ -1093,34 +1184,49 @@ with tab_db:
                     except Exception as exc:
                         failed_files.append(f"{csv_path.name} ({exc})")
 
-                prog_bar.progress(1.0, text="Importación finalizada.")
+                prog_bar.progress(1.0, text=t("tab5.import_done", lang))
                 if failed_files:
                     st.session_state["batch_import_msg"] = (
                         "warning",
-                        f"Importadas {imported_ok} muestras nuevas. Fallaron {len(failed_files)}: {', '.join(failed_files)}",
+                        t(
+                            "tab5.import_partial",
+                            lang,
+                            ok=imported_ok,
+                            failed=len(failed_files),
+                            details=", ".join(failed_files),
+                        ),
                     )
                 else:
                     skipped = len(local_csvs) - total_pending
-                    extra_txt = f" ({skipped} ya estaban registradas)" if skipped > 0 else ""
+                    extra_txt = t("tab5.import_skipped_extra", lang, skipped=skipped) if skipped > 0 else ""
                     st.session_state["batch_import_msg"] = (
                         "success",
-                        f"✅ Se han importado {imported_ok} muestras nuevas a la base de datos{extra_txt}.",
+                        t("tab5.import_success", lang, ok=imported_ok, extra=extra_txt),
                     )
                 st.rerun()
 
     if db_sessions:
+        col_file = t("tab5.col_file", lang)
+        col_veh = t("tab5.col_vehicle", lang)
+        col_created = t("tab5.col_created_at", lang)
+        col_opened = t("tab5.col_last_opened", lang)
+        col_dur_min = t("tab5.col_duration_min", lang)
+        col_pulls = t("tab5.col_pulls", lang)
+        col_pdfs = t("tab5.col_pdfs", lang)
+        col_notes = t("tab5.col_notes", lang)
+
         df_sessions_view = pd.DataFrame(
             [
                 {
                     "ID": r["id"],
-                    "Archivo": r["source_file"],
-                    "Vehículo": r["vehicle_name"],
-                    "Fecha Registro": r["created_at"],
-                    "Última Apertura": r["last_opened_at"],
-                    "Duración (min)": round((r["duration_s"] or 0.0) / 60.0, 1),
-                    "Pulls": r["pulls_count"],
-                    "PDFs Impresos": r["pdf_count"],
-                    "Notas": r["notes"] or "",
+                    col_file: r["source_file"],
+                    col_veh: r["vehicle_name"],
+                    col_created: r["created_at"],
+                    col_opened: r["last_opened_at"],
+                    col_dur_min: round((r["duration_s"] or 0.0) / 60.0, 1),
+                    col_pulls: r["pulls_count"],
+                    col_pdfs: r["pdf_count"],
+                    col_notes: r["notes"] or "",
                 }
                 for r in db_sessions
             ]
@@ -1132,44 +1238,57 @@ with tab_db:
         curr_note_val = curr_record["notes"] if curr_record else ""
         with col_note1:
             new_note = st.text_input(
-                f"Etiqueta / Nota para la muestra actual (#{session_a_id} - {session_a.source_file})",
+                t("tab5.note_input_label", lang, id=session_a_id, file=session_a.source_file),
                 value=curr_note_val,
-                placeholder="Ej: Gasolina 98, tras cambio bujías, ruta autovía...",
+                placeholder=t("tab5.note_placeholder", lang),
             )
         with col_note2:
             st.markdown("<br>", unsafe_allow_html=True)
-            if st.button("Guardar nota"):
+            if st.button(t("tab5.btn_save_note", lang)):
                 db.update_session_notes(session_a_id, new_note)
-                st.success("Nota guardada.")
+                st.success(t("tab5.note_saved", lang))
                 st.rerun()
 
-        with st.expander("🗑️ Eliminar una muestra del historial"):
+        with st.expander(t("tab5.del_expander", lang)):
             del_options = {
                 f"#{r['id']} - {r['source_file']} ({r['created_at']})": int(r["id"])
                 for r in db_sessions
             }
-            del_label = st.selectbox("Selecciona muestra a borrar", list(del_options.keys()))
-            if st.button("Eliminar definitivamente de la BD", type="secondary"):
+            del_label = st.selectbox(t("tab5.del_select", lang), list(del_options.keys()))
+            if st.button(t("tab5.btn_delete", lang), type="secondary"):
                 db.delete_session(del_options[del_label])
-                st.warning("Muestra eliminada de la base de datos.")
+                st.warning(t("tab5.del_done", lang))
                 st.rerun()
 
     st.markdown("---")
-    st.subheader("🖨️ Historial de Informes PDF Impresos / Generados")
+    st.subheader(t("tab5.reports_title", lang))
+    rep_scope_labels = {
+        "all": t("tab5.reports_scope_all", lang),
+        "current": t("tab5.reports_scope_current", lang, id=session_a_id),
+    }
     reports_scope = st.radio(
-        "Mostrar informes de:",
-        ["Todas las muestras", f"Solo muestra actual (#{session_a_id})"],
+        t("tab5.reports_scope_label", lang),
+        options=["all", "current"],
+        format_func=lambda k: rep_scope_labels[k],
         horizontal=True,
     )
     reports_list = (
         db.list_printed_reports()
-        if reports_scope == "Todas las muestras"
+        if reports_scope == "all"
         else db.list_printed_reports(session_id=session_a_id)
     )
 
     if not reports_list:
-        st.info("Todavía no se ha generado ningún informe PDF. Cuando lo generes en la pestaña **📄 Informe PDF**, quedará registrado aquí.")
+        st.info(t("tab5.no_reports", lang))
     else:
+        none_lbl = t("tab5.none_label", lang)
+        col_pdf_id = t("tab5.col_pdf_id", lang)
+        col_gen_date = t("tab5.col_gen_date", lang)
+        col_type = t("tab5.col_type", lang)
+        col_sessions = t("tab5.col_sessions", lang)
+        col_pdf_file = t("tab5.col_pdf_file", lang)
+        col_printed = t("tab5.col_printed_content", lang)
+
         rep_rows = []
         for rep in reports_list:
             try:
@@ -1180,7 +1299,54 @@ with tab_db:
                     if isinstance(v, bool) and v
                 ]
                 groups_txt = ", ".join(sec_dict.get("selected_chart_groups", []))
-                detalle = f"Secciones: {', '.join(active_secs)} | Gráficas: {groups_txt or 'Ninguna'}"
+                detalle = t(
+                    "tab5.report_detail",
+                    lang,
+                    sections=", ".join(active_secs),
+                    groups=groups_txt or none_lbl,
+                )
+            except Exception:
+                detalle = rep["sections_json"]
+
+            muestra_txt = f"#{rep['session_id']} ({rep['source_a']})"
+            if rep.get("session_b_id"):
+                muestra_txt += f" vs #{rep['session_b_id']} ({rep['source_b']})"
+
+            if rep["report_type"] == "Comparativa A vs B":
+                rep_type_label = t("db.report_type_compare", lang)
+            elif rep["report_type"] == "Log Único":
+                rep_type_label = t("db.report_type_single", lang)
+            else:
+                rep_type_label = rep["report_type"]
+
+            rep_rows.append(
+                {
+                    col_pdf_id: rep["id"],
+                    col_gen_date: rep["created_at"],
+                    col_type: rep_type_label,
+                    col_sessions: muestra_txt,
+                    col_pdf_file: rep["file_name"],
+                    col_printed: detalle,
+                }
+            )
+        st.dataframe(pd.DataFrame(rep_rows), use_container_width=True, hide_index=True)
+
+        rep_rows = []
+        for rep in reports_list:
+            try:
+                sec_dict = json.loads(rep["sections_json"])
+                active_secs = [
+                    k.replace("include_", "")
+                    for k, v in sec_dict.items()
+                    if isinstance(v, bool) and v
+                ]
+                groups_txt = ", ".join(sec_dict.get("selected_chart_groups", []))
+                detalle = t(
+                    "tab5.report_detail",
+                    lang,
+                    sections=", ".join(active_secs),
+                    groups=groups_txt or none_lbl,
+                )
             except Exception:
                 detalle = rep["sections_json"]
 
@@ -1190,16 +1356,16 @@ with tab_db:
 
             rep_rows.append(
                 {
-                    "ID PDF": rep["id"],
-                    "Fecha Generación": rep["created_at"],
-                    "Tipo": rep["report_type"],
-                    "Muestra(s)": muestra_txt,
-                    "Archivo PDF": rep["file_name"],
-                    "Contenido Impreso": detalle,
+                    col_pdf_id: rep["id"],
+                    col_gen_date: rep["created_at"],
+                    col_type: rep["report_type"],
+                    col_sessions: muestra_txt,
+                    col_pdf_file: rep["file_name"],
+                    col_printed: detalle,
                 }
             )
         st.dataframe(pd.DataFrame(rep_rows), use_container_width=True, hide_index=True)
 
 # ---------- TAB 6: GUÍA RÁPIDA Y APOYO ----------
 with tab_info:
-    render_quick_guide_and_support()
+    render_quick_guide_and_support(lang)

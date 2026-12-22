@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
+from .i18n import t
 
 EXCLUDED_CHANNELS = {"abs_seconds", "time_s", "SECONDS", "seconds", "t"}
 
@@ -38,116 +39,93 @@ class DriftAlert:
 DRIFT_RULES: List[Dict[str, Any]] = [
     {
         "channel": "ltft_b1_pct",
-        "label": "LTFT (Ajuste Combustible Largo Plazo)",
         "metric": "mean",
         "unit": "%",
         "mode": "abs",
         "warn_delta": 3.0,
         "crit_delta": 5.5,
-        "advice": "Desplazamiento notable respecto a tu mezcla habitual (posible entrada de aire, sensor MAF/MAP sucio o cambio de octanaje).",
     },
     {
         "channel": "stft_b1_pct",
-        "label": "STFT (Ajuste Combustible Corto Plazo)",
         "metric": "mean",
         "unit": "%",
         "mode": "abs",
         "warn_delta": 4.0,
         "crit_delta": 7.0,
-        "advice": "Corrección rápida de inyección fuera de tu tendencia normal.",
     },
     {
         "channel": "hbat_cell_delta_v",
-        "label": "Desbalanceo Máx. Celdas 48V",
         "metric": "max",
         "unit": "V",
         "mode": "up",
         "warn_delta": 0.010,
         "crit_delta": 0.020,
-        "advice": "La diferencia de voltaje entre celdas de la batería MHEV ha aumentado frente a sesiones anteriores.",
     },
     {
         "channel": "hbat_temp_c",
-        "label": "Temperatura Máx. Batería 48V",
         "metric": "max",
         "unit": "°C",
         "mode": "up",
         "warn_delta": 6.0,
         "crit_delta": 10.0,
-        "advice": "Temperatura pico de la batería híbrida significativamente superior a tu referencia habitual.",
     },
     {
         "channel": "oil_temp_c",
-        "label": "Temperatura Máx. Aceite",
         "metric": "max",
         "unit": "°C",
         "mode": "up",
         "warn_delta": 8.0,
         "crit_delta": 14.0,
-        "advice": "Pico térmico de aceite por encima de tu histórico (revisar nivel/estado de aceite si el trayecto fue similar).",
     },
     {
         "channel": "coolant_temp_c",
-        "label": "Temperatura Máx. Refrigerante",
         "metric": "max",
         "unit": "°C",
         "mode": "up",
         "warn_delta": 6.0,
         "crit_delta": 10.0,
-        "advice": "Temperatura de refrigerante superior a tu referencia habitual (vigilar termostato o electroventilador).",
     },
     {
         "channel": "iat_c",
-        "label": "Temperatura Máx. Admisión (IAT)",
         "metric": "max",
         "unit": "°C",
         "mode": "up",
         "warn_delta": 10.0,
         "crit_delta": 16.0,
-        "advice": "Aire de admisión bastante más caliente que tu media histórica (calor ambiente, atascos o pérdida de eficiencia en intercooler).",
     },
     {
         "channel": "boost_bar",
-        "label": "Presión Pico de Turbo",
         "metric": "max",
         "unit": "bar",
         "mode": "boost_ref",
         "warn_delta": 0.22,
         "crit_delta": 0.35,
-        "advice": "Soplado máximo fuera del rango esperado para esta motorización.",
     },
     {
         "channel": "knock_retard_deg",
-        "label": "Retraso Máx. por Picado (Knock)",
         "metric": "max",
         "unit": "°",
         "mode": "up",
         "warn_delta": 2.0,
         "crit_delta": 3.5,
-        "advice": "Incremento apreciable de corrección por picado frente a tu histórico (revisar calidad de combustible, bujías o IAT alta).",
     },
     {
         "channel": "ecu_voltage_v",
-        "label": "Voltaje Mínimo Red 12V",
         "metric": "min",
         "unit": "V",
         "mode": "down",
         "warn_delta": 0.45,
         "crit_delta": 0.85,
-        "advice": "Caída de tensión más pronunciada en la batería auxiliar de 12V respecto a registros previos.",
     },
     {
         "channel": "rail_pressure_bar",
-        "label": "Presión Máx. Rampa Combustible",
         "metric": "max",
         "unit": "bar",
         "mode": "abs",
         "warn_delta": 25.0,
         "crit_delta": 45.0,
-        "advice": "Variación notable en la presión máxima de inyección respecto a tu histórico.",
     },
 ]
-
 
 def _get_boost_ceiling_limits(profile_id: Optional[str], vehicle_name: Optional[str]) -> tuple[float, float]:
     """Devuelve (limite_aviso_bar, limite_critico_bar) según la tabla de referencia de la motorización."""
@@ -495,6 +473,7 @@ class TelemetryDatabase:
         current_session_id: int,
         vehicle_name: Optional[str] = None,
         min_baseline_samples: int = MIN_BASELINE_SAMPLES,
+        lang: str = "en",
     ) -> tuple[List[DriftAlert], pd.DataFrame]:
         """
         Compara la sesión actual contra todas las demás sesiones históricas del mismo vehículo
@@ -504,6 +483,16 @@ class TelemetryDatabase:
         col_map = {"min": "val_min", "mean": "val_mean", "median": "val_median", "max": "val_max"}
         alerts: List[DriftAlert] = []
         summary_rows: List[Dict[str, Any]] = []
+
+        col_ind = t("db.col_indicator", lang)
+        col_metric = t("db.col_metric", lang)
+        col_unit = t("db.col_unit", lang)
+        col_curr = t("db.col_current", lang)
+        col_prev = t("db.col_prev_log", lang)
+        col_med = t("db.col_baseline_median", lang)
+        col_delta = t("db.col_delta_history", lang)
+        col_samples = t("db.col_hist_samples", lang)
+        col_status = t("db.col_status", lang)
 
         with self._connect() as conn:
             curr_sess_row = conn.execute(
@@ -569,7 +558,8 @@ class TelemetryDatabase:
                 mode = rule["mode"]
                 warn_d = float(rule["warn_delta"])
                 crit_d = float(rule["crit_delta"])
-                advice_msg = rule["advice"]
+                rule_label = t(f"db.rules.{ch}.label", lang)
+                advice_msg = t(f"db.rules.{ch}.advice", lang)
 
                 severity = "ok"
 
@@ -577,31 +567,19 @@ class TelemetryDatabase:
                     if delta_base >= 0:
                         if curr_val >= boost_crit_max:
                             severity = "critical"
-                            advice_msg = (
-                                f"Sobrepresión de turbo detectada ({curr_val:.2f} bar supera el límite máximo "
-                                f"de referencia de {boost_crit_max:.2f} bar)."
-                            )
+                            advice_msg = t("db.boost_crit_high", lang, val=curr_val, limit=boost_crit_max)
                         elif curr_val > boost_warn_max:
                             severity = "warning"
-                            advice_msg = (
-                                f"Pico de turbo elevado ({curr_val:.2f} bar supera el techo habitual de "
-                                f"{boost_warn_max:.2f} bar para esta motorización)."
-                            )
+                            advice_msg = t("db.boost_warn_high", lang, val=curr_val, limit=boost_warn_max)
                     else:
                         high_load_demanded = max_engine_load is None or max_engine_load >= 75.0
                         if high_load_demanded:
                             if (-delta_base) >= crit_d:
                                 severity = "critical"
-                                advice_msg = (
-                                    "Pérdida importante de soplado respecto a tu mediana histórica "
-                                    "(revisar manguitos de admisión, válvula de descarga o recorte electrónico)."
-                                )
+                                advice_msg = t("db.boost_crit_low", lang)
                             elif (-delta_base) >= warn_d:
                                 severity = "warning"
-                                advice_msg = (
-                                    "Soplado máximo por debajo de tu referencia habitual "
-                                    "(posible fuga en admisión o menor demanda de par)."
-                                )
+                                advice_msg = t("db.boost_warn_low", lang)
                 else:
                     stat_trigger = False
                     if len(hist_vals) >= 3:
@@ -634,21 +612,21 @@ class TelemetryDatabase:
                             severity = "warning"
 
                 status_badge = (
-                    "🔴 Variación Crítica" if severity == "critical"
-                    else ("🟡 Vigilar Desviación" if severity == "warning" else "🟢 Normal")
+                    t("db.status_critical", lang) if severity == "critical"
+                    else (t("db.status_warning", lang) if severity == "warning" else t("db.status_ok", lang))
                 )
 
                 summary_rows.append(
                     {
-                        "Indicador": rule["label"],
-                        "Métrica": metric.upper(),
-                        "Unidad": rule["unit"],
-                        "Actual": round(curr_val, 3),
-                        "Log Anterior": round(prev_val, 3),
-                        "Mediana Histórica": round(baseline_med, 3),
-                        "Δ vs Historial": round(delta_base, 3),
-                        "Muestras Hist.": len(hist_vals),
-                        "Estado": status_badge,
+                        col_ind: rule_label,
+                        col_metric: metric.upper(),
+                        col_unit: rule["unit"],
+                        col_curr: round(curr_val, 3),
+                        col_prev: round(prev_val, 3),
+                        col_med: round(baseline_med, 3),
+                        col_delta: round(delta_base, 3),
+                        col_samples: len(hist_vals),
+                        col_status: status_badge,
                     }
                 )
 
@@ -656,7 +634,7 @@ class TelemetryDatabase:
                     alerts.append(
                         DriftAlert(
                             channel=ch,
-                            label=rule["label"],
+                            label=rule_label,
                             metric_type=metric,
                             unit=rule["unit"],
                             current_val=curr_val,

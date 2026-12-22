@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import Any, Iterator
 import pandas as pd
+from .i18n import t
 
 
 @dataclass
@@ -79,7 +80,7 @@ def _extract_thresholds(profile: Any) -> dict[str, Any]:
     return getattr(profile, "thresholds", {}) or {}
 
 
-def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
+def run_diagnostics(df: pd.DataFrame, profile: Any = None, lang: str = "en") -> DiagnosticsReport:
     """Ejecuta auditoría mecánica, térmica, de mezcla, MHEV 48V, DPF y Common Rail."""
     findings: list[DiagnosticFinding] = []
     thresholds = _extract_thresholds(profile)
@@ -97,24 +98,24 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                     code="MHEV_THERMAL_LIMIT",
                     severity="warning",
                     category="mhev_48v",
-                    title="Límite térmico alcanzado en batería 48V",
-                    detail=f"Máxima de {t_max:.1f} °C (media {t_mean:.1f} °C). El sistema puede recortar asistencia eléctrica BISG.",
+                    title=t("diag.MHEV_THERMAL_LIMIT.title", lang),
+                    detail=t("diag.MHEV_THERMAL_LIMIT.detail", lang, t_max=t_max, t_mean=t_mean),
                 ))
             elif t_max >= hbat_temp_warn:
                 findings.append(DiagnosticFinding(
                     code="MHEV_TEMP_ELEVATED",
                     severity="warning",
                     category="mhev_48v",
-                    title="Temperatura elevada en batería 48V",
-                    detail=f"Máxima de {t_max:.1f} °C (umbral aviso {hbat_temp_warn:.0f} °C).",
+                    title=t("diag.MHEV_TEMP_ELEVATED.title", lang),
+                    detail=t("diag.MHEV_TEMP_ELEVATED.detail", lang, t_max=t_max, warn=hbat_temp_warn),
                 ))
             else:
                 findings.append(DiagnosticFinding(
                     code="MHEV_TEMP_OK",
                     severity="ok",
                     category="mhev_48v",
-                    title="Temperatura de batería 48V óptima",
-                    detail=f"Rango {float(s.min()):.1f}–{t_max:.1f} °C (media {t_mean:.1f} °C).",
+                    title=t("diag.MHEV_TEMP_OK.title", lang),
+                    detail=t("diag.MHEV_TEMP_OK.detail", lang, t_min=float(s.min()), t_max=t_max, t_mean=t_mean),
                 ))
 
     delta_warn = float(thresholds.get("hbat_cell_delta_warning_v", 0.06))
@@ -128,16 +129,16 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                     code="MHEV_CELL_IMBALANCE",
                     severity="warning",
                     category="mhev_48v",
-                    title="Desbalanceo elevado entre módulos 48V",
-                    detail=f"Diferencia máxima de {d_max * 1000:.0f} mV (mediana {d_med * 1000:.0f} mV).",
+                    title=t("diag.MHEV_CELL_IMBALANCE.title", lang),
+                    detail=t("diag.MHEV_CELL_IMBALANCE.detail", lang, d_max_mv=d_max * 1000, d_med_mv=d_med * 1000),
                 ))
             else:
                 findings.append(DiagnosticFinding(
                     code="MHEV_CELLS_BALANCED",
                     severity="ok",
                     category="mhev_48v",
-                    title="Celdas de batería 48V equilibradas",
-                    detail=f"Desbalanceo máximo {d_max * 1000:.0f} mV (mediana {d_med * 1000:.0f} mV).",
+                    title=t("diag.MHEV_CELLS_BALANCED.title", lang),
+      detail=t("diag.MHEV_CELLS_BALANCED.detail", lang, d_max_mv=d_max * 1000, d_med_mv=d_med * 1000),
                 ))
 
     if "hbat_voltage_v" in df.columns and "hbat_current_a" in df.columns:
@@ -150,8 +151,8 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                 code="MHEV_POWER_FLOW",
                 severity="ok",
                 category="mhev_48v",
-                title="Flujo de potencia BISG 48V activo",
-                detail=f"Asistencia máx: {abs(min(0.0, p_min)):.2f} kW | Regeneración máx: {max(0.0, p_max):.2f} kW.",
+                title=t("diag.MHEV_POWER_FLOW.title", lang),
+                detail=t("diag.MHEV_POWER_FLOW.detail", lang, assist=abs(min(0.0, p_min)), regen=max(0.0, p_max)),
             ))
 
     # 2. Red auxiliar 12V (soporta tanto battery_12v_v como ecu_voltage_v)
@@ -168,16 +169,16 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                     code="BATTERY_12V_LOW",
                     severity="warning",
                     category="electrical_12v",
-                    title="Caída de tensión en red auxiliar 12V",
-                    detail=f"Mínima registrada de {v12_min:.2f} V (media {v12_mean:.2f} V).",
+                    title=t("diag.BATTERY_12V_LOW.title", lang),
+                    detail=t("diag.BATTERY_12V_LOW.detail", lang, v_min=v12_min, v_mean=v12_mean),
                 ))
             else:
                 findings.append(DiagnosticFinding(
                     code="BATTERY_12V_OK",
                     severity="ok",
                     category="electrical_12v",
-                    title="Red auxiliar 12V estable",
-                    detail=f"Rango {v12_min:.2f}–{v12_max:.2f} V (media {v12_mean:.2f} V).",
+                    title=t("diag.BATTERY_12V_OK.title", lang),
+                    detail=t("diag.BATTERY_12V_OK.detail", lang, v_min=v12_min, v_max=v12_max, v_mean=v12_mean),
                 ))
 
     # 3. Corrección de mezcla (Fuel Trims)
@@ -188,21 +189,21 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
             ltft_mean = float(ltft.mean())
             ltft_med = float(ltft.median())
             if abs(ltft_mean) >= trim_warn or abs(ltft_med) >= trim_warn:
-                tendency = "mezcla pobre / entrada de aire" if ltft_med > 0 else "mezcla rica"
+                tendency = t("diag.tendency_lean", lang) if ltft_med > 0 else t("diag.tendency_rich", lang)
                 findings.append(DiagnosticFinding(
                     code="FUEL_TRIM_WARNING",
                     severity="warning",
                     category="fuel",
-                    title="Ajuste de combustible a largo plazo (LTFT) elevado",
-                    detail=f"LTFT media {ltft_mean:+.2f}% / mediana {ltft_med:+.2f}% (posible {tendency}).",
+                    title=t("diag.FUEL_TRIM_WARNING.title", lang),
+                    detail=t("diag.FUEL_TRIM_WARNING.detail", lang, ltft_mean=ltft_mean, ltft_med=ltft_med, tendency=tendency),
                 ))
             else:
                 findings.append(DiagnosticFinding(
                     code="FUEL_TRIM_OK",
                     severity="ok",
                     category="fuel",
-                    title="Ajuste estequiométrico de combustible correcto",
-                    detail=f"LTFT media {ltft_mean:+.2f}% (rango {float(ltft.min()):+.2f}% a {float(ltft.max()):+.2f}%).",
+                    title=t("diag.FUEL_TRIM_OK.title", lang),
+                    detail=t("diag.FUEL_TRIM_OK.detail", lang, ltft_mean=ltft_mean, ltft_min=float(ltft.min()), ltft_max=float(ltft.max())),
                 ))
 
     # 4. Encendido (Knock Retard)
@@ -217,16 +218,16 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                     code="KNOCK_RETARD_HIGH",
                     severity="warning",
                     category="ignition",
-                    title="Retraso de encendido por picado elevado",
-                    detail=f"Pico de {kr_max:.2f}° (media {kr_mean:.3f}°).",
+                    title=t("diag.KNOCK_RETARD_HIGH.title", lang),
+                    detail=t("diag.KNOCK_RETARD_HIGH.detail", lang, kr_max=kr_max, kr_mean=kr_mean),
                 ))
             else:
                 findings.append(DiagnosticFinding(
                     code="KNOCK_RETARD_OK",
                     severity="ok",
                     category="ignition",
-                    title="Encendido limpio sin detonación sostenida",
-                    detail=f"Pico aislado {kr_max:.2f}° | Media {kr_mean:.3f}°.",
+                    title=t("diag.KNOCK_RETARD_OK.title", lang),
+                    detail=t("diag.KNOCK_RETARD_OK.detail", lang, kr_max=kr_max, kr_mean=kr_mean),
                 ))
 
     # 5. Gestión térmica (Aceite y Refrigerante)
@@ -240,16 +241,16 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                     code="OIL_TEMP_HIGH",
                     severity="warning",
                     category="thermal",
-                    title="Temperatura de aceite elevada",
-                    detail=f"Máxima de {o_max:.1f} °C (umbral {oil_warn:.0f} °C).",
+                    title=t("diag.OIL_TEMP_HIGH.title", lang),
+                    detail=t("diag.OIL_TEMP_HIGH.detail", lang, o_max=o_max, warn=oil_warn),
                 ))
             else:
                 findings.append(DiagnosticFinding(
                     code="OIL_TEMP_OK",
                     severity="ok",
                     category="thermal",
-                    title="Temperatura de aceite en rango óptimo",
-                    detail=f"Rango {float(oil.min()):.1f}–{o_max:.1f} °C (media {float(oil.mean()):.1f} °C).",
+                    title=t("diag.OIL_TEMP_OK.title", lang),
+                    detail=t("diag.OIL_TEMP_OK.detail", lang, o_min=float(oil.min()), o_max=o_max, o_mean=float(oil.mean())),
                 ))
 
     coolant_warn = float(thresholds.get("coolant_temp_warning_c", 108.0))
@@ -262,16 +263,16 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                     code="COOLANT_TEMP_HIGH",
                     severity="warning",
                     category="thermal",
-                    title="Temperatura de refrigerante elevada",
-                    detail=f"Máxima de {c_max:.1f} °C (umbral {coolant_warn:.0f} °C).",
+                    title=t("diag.COOLANT_TEMP_HIGH.title", lang),
+                    detail=t("diag.COOLANT_TEMP_HIGH.detail", lang, c_max=c_max, warn=coolant_warn),
                 ))
             else:
                 findings.append(DiagnosticFinding(
                     code="COOLANT_TEMP_OK",
                     severity="ok",
                     category="thermal",
-                    title="Refrigeración del motor estable",
-                    detail=f"Rango {float(ect.min()):.1f}–{c_max:.1f} °C (media {float(ect.mean()):.1f} °C).",
+                    title=t("diag.COOLANT_TEMP_OK.title", lang),
+                    detail=t("diag.COOLANT_TEMP_OK.detail", lang, c_min=float(ect.min()), c_max=c_max, c_mean=float(ect.mean())),
                 ))
 
     # 6. Sobrealimentación y Rampa de Inyección
@@ -282,8 +283,8 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                 code="TURBO_BOOST_SUMMARY",
                 severity="ok",
                 category="turbo",
-                title="Presión de sobrealimentación registrada",
-                detail=f"Soplado máximo {float(b.max()):.2f} bar | Vacío mínimo {float(b.min()):.2f} bar.",
+                title=t("diag.TURBO_BOOST_SUMMARY.title", lang),
+                detail=t("diag.TURBO_BOOST_SUMMARY.detail", lang, b_max=float(b.max()), b_min=float(b.min())),
             ))
 
     if "rail_pressure_bar" in df.columns:
@@ -293,8 +294,8 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                 code="FUEL_RAIL_SUMMARY",
                 severity="ok",
                 category="fuel",
-                title="Presión de rampa de combustible",
-                detail=f"Rango {float(rp.min()):.1f}–{float(rp.max()):.1f} bar (media {float(rp.mean()):.1f} bar).",
+                title=t("diag.FUEL_RAIL_SUMMARY.title", lang),
+                detail=t("diag.FUEL_RAIL_SUMMARY.detail", lang, rp_min=float(rp.min()), rp_max=float(rp.max()), rp_mean=float(rp.mean())),
             ))
 
     # 7. Bloques Diésel (DPF / EGR si existen en el CSV)
@@ -306,8 +307,8 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
                 code="DPF_SOOT_HIGH" if s_max >= 85.0 else "DPF_SOOT_OK",
                 severity="warning" if s_max >= 85.0 else "ok",
                 category="emissions_diesel",
-                title="Saturación de hollín DPF",
-                detail=f"Carga máxima de hollín: {s_max:.1f}%.",
+                title=t("diag.DPF_SOOT.title", lang),
+                detail=t("diag.DPF_SOOT.detail", lang, s_max=s_max),
             ))
 
     # Resumen global
@@ -323,9 +324,7 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
         overall_health = "OK"
 
     score = max(0, 100 - critical_count * 25 - warnings_count * 10)
-    summary = (
-        f"{ok_count} comprobaciones OK, {warnings_count} avisos, {critical_count} críticos."
-    )
+    summary = t("diag.summary", lang, ok=ok_count, warn=warnings_count, crit=critical_count)
 
     return DiagnosticsReport(
         overall_health=overall_health,
@@ -337,17 +336,20 @@ def run_diagnostics(df: pd.DataFrame, profile: Any = None) -> DiagnosticsReport:
         ok_count=ok_count,
     )
 
+
 class TelemetryDiagnosticsEngine:
     """Interfaz orientada a objetos compatible con Streamlit y FastAPI."""
 
-    def __init__(self, profile: Any = None) -> None:
+    def __init__(self, profile: Any = None, lang: str = "en") -> None:
         self.profile = profile
+        self.lang = lang
 
     def run(
         self,
         df: Any,
         metadata: Any = None,
         profile: Any = None,
+        lang: str | None = None,
         **kwargs: Any,
     ) -> DiagnosticsReport:
         active_profile = profile
@@ -376,22 +378,25 @@ class TelemetryDiagnosticsEngine:
         elif active_profile is None:
             active_profile = self.profile
 
-        return run_diagnostics(df, active_profile)
+        active_lang = lang or self.lang
+        return run_diagnostics(df, active_profile, lang=active_lang)
 
     def analyze(
         self,
         df: Any,
         metadata: Any = None,
         profile: Any = None,
+        lang: str | None = None,
         **kwargs: Any,
     ) -> DiagnosticsReport:
-        return self.run(df, metadata, profile, **kwargs)
+        return self.run(df, metadata, profile, lang=lang, **kwargs)
 
     def evaluate(
         self,
         df: Any,
         metadata: Any = None,
         profile: Any = None,
+        lang: str | None = None,
         **kwargs: Any,
     ) -> DiagnosticsReport:
-        return self.run(df, metadata, profile, **kwargs)
+        return self.run(df, metadata, profile, lang=lang, **kwargs)
