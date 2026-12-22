@@ -1,0 +1,94 @@
+name: "🐛 Reportar un error / Bug report"
+description: "Informa de un fallo al abrir HIMF, cargar un CSV, cambiar de idioma o generar un PDF."
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por ayudar a mejorar **HIMF (How Is My Ford)** 👋
+        Rellena los datos que puedas en **español o inglés** para poder reproducir el fallo más rápido.
+
+  - type: input
+    id: version
+    attributes:
+      label: "Versión de HIMF / HIMF version"
+      placeholder: "Ej.: v1.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: "¿Cómo ejecutas HIMF? / How do you run HIMF?"
+      options:
+        - "Windows portable (HIMF.exe)"
+        - "Código fuente (Python / Streamlit)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: app_language
+    attributes:
+      label: "Idioma activo en la app / Active app language"
+      options:
+        - "Español"
+        - "English"
+        - "Ocurre al cambiar entre ambos / Happens when switching"
+    validations:
+      required: true
+
+  - type: input
+    id: vehicle
+    attributes:
+      label: "Modelo, año y motor / Ford model, year & engine"
+      placeholder: "Ej.: Focus MK4 2021 1.0 EcoBoost MHEV 155 CV"
+    validations:
+      required: false
+
+  - type: input
+    id: car_scanner_profile
+    attributes:
+      label: "Perfil de conexión en Car Scanner (si aplica) / Car Scanner profile"
+      placeholder: "Ej.: Ford Focus / Puma EcoBoost OBD-II"
+    validations:
+      required: false
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "¿Qué ha ocurrido y qué esperabas? / What happened & expected behavior"
+      description: "Describe el fallo y en qué pestaña ocurre (Telemetría, Pulls, Diagnóstico, PDF, Historial...)."
+      placeholder: "Ej.: Al pulsar 'Generar informe PDF' en inglés aparece..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Pasos para reproducirlo / Steps to reproduce"
+      placeholder: |
+        1. Abrir HIMF.exe
+        2. Subir CSV de Car Scanner
+        3. Ir a la pestaña '...'
+        4. Pulsar '...'
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Datos técnicos y server.log / Diagnostic info & server.log"
+      description: "Copia el bloque de la pestaña **Guía y Apoyo → Copiar datos técnicos** (o **Guide & Support → Copy diagnostic info**)."
+      placeholder: |
+        App: HIMF - How Is My Ford (...)
+        Sistema: ... | Python: ...
+        Últimas líneas de log:
+      render: text
+    validations:
+      required: false
+
+  - type: markdown
+    attributes:
+      value: |
+        > 💡 **Opcional:** Si el fallo ocurre al cargar un CSV concreto, puedes arrastrar aquí una captura de pantalla del error o un `.zip` con el archivo CSV (revisa antes que no incluya datos personales o ubicación GPS si no quieres compartirla).
